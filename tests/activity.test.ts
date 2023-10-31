@@ -1,4 +1,4 @@
-test("API Tests", async () => {
+test("Get Activity", async () => {
     const url = `http://localhost:8000/activity/${process.env.TEST_ACTIVITY_ID}`
 
     const jsonData: any = await fetch(url).then(res => res.json())
