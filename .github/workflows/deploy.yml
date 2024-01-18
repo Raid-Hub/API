@@ -23,7 +23,8 @@ jobs:
                   key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
                   known_hosts: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
                   name: gapk
-                  if_key_exists: fail
+                  if_key_exists: ignore
 
             - name: Deploy API
-              run: ssh -o ProxyCommand="cloudflared access ssh --hostname ssh.raidhub.app" -i ~/.ssh/gapk root@ssh.raidhub.app "cd ../RaidHub/RaidHub-API && ./deploy.sh"
+              run: |
+                  ssh -o ProxyCommand="cloudflared access ssh --hostname ssh.raidhub.app -H 'CF-Access-Client-Id: ${{ secrets.CF_GHA_CLIENT_ID }}' -H 'CF-Access-Client-Secret: ${{ secrets.CF_GHA_CLIENT_SECRET }}'" -i ~/.ssh/gapk root@ssh.raidhub.app "cd ../RaidHub/RaidHub-API && ./deploy.sh"
