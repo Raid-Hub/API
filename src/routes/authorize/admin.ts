@@ -1,22 +1,17 @@
-import jwt from "jsonwebtoken"
 import { z } from "zod"
 import { RaidHubRoute } from "../../RaidHubRoute"
 import { ErrorCode } from "../../schema/errors/ErrorCode"
 import { zDigitString, zISODateString } from "../../schema/util"
+import { generateJWT } from "../../util/auth"
 
 const TOKEN_EXPIRY = 3600
-
-export const generateJWT = (bungieMembershipId: string) =>
-    jwt.sign({ admin: true, bungieMembershipId }, process.env.JWT_SECRET!, {
-        expiresIn: TOKEN_EXPIRY
-    })
 
 export const adminAuthorizationRoute = new RaidHubRoute({
     method: "post",
     description: "Authorize an admin user. Requires the client secret.",
     body: z.object({
         bungieMembershipId: zDigitString(),
-        clientSecret: z.string()
+        adminClientSecret: z.string()
     }),
     response: {
         success: {
@@ -30,22 +25,23 @@ export const adminAuthorizationRoute = new RaidHubRoute({
             {
                 statusCode: 403,
                 code: ErrorCode.InvalidClientSecretError,
-                schema: z.object({
-                    unauthorized: z.literal(true)
-                })
+                schema: z.object({})
             }
         ]
     },
     async handler({ body }) {
-        if (body.clientSecret === process.env.CLIENT_SECRET) {
+        if (body.adminClientSecret === process.env.ADMIN_CLIENT_SECRET) {
             return RaidHubRoute.ok({
-                value: generateJWT(body.bungieMembershipId),
+                value: generateJWT({
+                    bungieMembershipId: body.bungieMembershipId,
+                    isAdmin: true,
+                    destinyMembershipIds: [],
+                    durationSeconds: TOKEN_EXPIRY
+                }),
                 expires: new Date(Date.now() + TOKEN_EXPIRY * 1000)
             })
         } else {
-            return RaidHubRoute.fail(ErrorCode.InvalidClientSecretError, {
-                unauthorized: true
-            })
+            return RaidHubRoute.fail(ErrorCode.InvalidClientSecretError, {})
         }
     }
 })
