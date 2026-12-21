@@ -14,6 +14,7 @@ export class RabbitQueue<T extends Primitive | Record<string, unknown>> {
     private conn: RabbitConnection
     private readonly dedupeWindowMs: number
     private recentlySent = new Map<string, number>()
+    private inFlight = new Set<string>()
 
     private static readonly MAX_TRACKED_KEYS = 50_000
 
@@ -28,14 +29,15 @@ export class RabbitQueue<T extends Primitive | Record<string, unknown>> {
         this.dedupeWindowMs = args.dedupeWindowMs ?? 0
     }
 
-    private seenRecently(value: Primitive): boolean {
+    private sentRecently(key: string): boolean {
         if (this.dedupeWindowMs <= 0) return false
-
-        const now = Date.now()
-        const key = String(value)
         const sentAt = this.recentlySent.get(key)
-        if (sentAt !== undefined && now - sentAt < this.dedupeWindowMs) return true
+        return sentAt !== undefined && Date.now() - sentAt < this.dedupeWindowMs
+    }
 
+    /** Only called after a successful send, so a failed send never suppresses a retry. */
+    private markSent(key: string) {
+        const now = Date.now()
         if (this.recentlySent.size >= RabbitQueue.MAX_TRACKED_KEYS) {
             for (const [k, t] of this.recentlySent) {
                 if (now - t >= this.dedupeWindowMs) this.recentlySent.delete(k)
@@ -43,7 +45,6 @@ export class RabbitQueue<T extends Primitive | Record<string, unknown>> {
             if (this.recentlySent.size >= RabbitQueue.MAX_TRACKED_KEYS) this.recentlySent.clear()
         }
         this.recentlySent.set(key, now)
-        return false
     }
 
     private async connect() {
@@ -95,9 +96,17 @@ export class RabbitQueue<T extends Primitive | Record<string, unknown>> {
      * Send a primitive value (string, number, bigint, boolean)
      */
     async send(value: Primitive & T) {
-        if (this.seenRecently(value)) return
-        const buffer = RabbitQueue.primitiveToBuffer(value)
-        return this.sendBuffer(buffer, "text/plain")
+        const key = String(value)
+        if (this.dedupeWindowMs > 0 && (this.sentRecently(key) || this.inFlight.has(key))) return
+
+        this.inFlight.add(key)
+        try {
+            const sent = await this.sendBuffer(RabbitQueue.primitiveToBuffer(value), "text/plain")
+            if (sent !== undefined && this.dedupeWindowMs > 0) this.markSent(key)
+            return sent
+        } finally {
+            this.inFlight.delete(key)
+        }
     }
 
     /**

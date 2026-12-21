@@ -37,4 +37,32 @@ describe("RabbitQueue dedupe", () => {
 
         expect(sendToQueue).toHaveBeenCalledTimes(2)
     })
+
+    test("a failed send does not suppress the retry", async () => {
+        sendToQueue.mockImplementationOnce(() => {
+            throw new Error("channel closed")
+        })
+        const queue = new RabbitQueue<bigint>({
+            queueName: "q",
+            connection,
+            dedupeWindowMs: 60_000
+        })
+
+        await queue.send(7n)
+        await queue.send(7n)
+
+        expect(sendToQueue).toHaveBeenCalledTimes(2)
+    })
+
+    test("identical sends in flight at once are sent once", async () => {
+        const queue = new RabbitQueue<bigint>({
+            queueName: "q",
+            connection,
+            dedupeWindowMs: 60_000
+        })
+
+        await Promise.all([queue.send(9n), queue.send(9n), queue.send(9n)])
+
+        expect(sendToQueue).toHaveBeenCalledTimes(1)
+    })
 })
