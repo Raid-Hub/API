@@ -1,0 +1,21 @@
+{
+  "name": "raidhub-mcp",
+  "version": "0.1.0",
+  "description": "Read-only MCP server for the RaidHub API",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "raidhub-mcp": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "bun run ./src/index.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "bun-types": "^1.0.35"
+  }
+}
