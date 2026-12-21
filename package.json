@@ -16,7 +16,7 @@
     "prepare": "husky",
     "dev": "bun --watch ./src/index.ts",
     "typecheck": "bunx tsc --noEmit",
-    "test:local": "bash ./scripts/test-local.sh",
+    "test:local": "bun test --bail=5 --timeout=20000",
     "verify": "bun run typecheck && bun run lint && bun run format --check && bun run test:local",
     "db:up": "bash ./scripts/db-up.sh",
     "lint": "eslint . --ext .ts",
