@@ -16,8 +16,9 @@
     "prepare": "husky",
     "dev": "bun --watch ./src/index.ts",
     "typecheck": "bunx tsc --noEmit",
+    "mcp:check": "cd mcp && bun install --frozen-lockfile && bunx tsc -p . && bun test",
     "test:local": "bun test --bail=5 --timeout=20000",
-    "verify": "bun run typecheck && bun run lint && bun run format --check && bun run test:local",
+    "verify": "bun run typecheck && bun run lint && bun run format --check && bun run test:local && bun run mcp:check",
     "db:up": "bash ./scripts/db-up.sh",
     "lint": "eslint . --ext .ts",
     "format": "prettier '**/*.{ts,json}'",
@@ -102,6 +103,9 @@
     ]
   },
   "eslintConfig": {
+    "ignorePatterns": [
+      "mcp/"
+    ],
     "parser": "@typescript-eslint/parser",
     "env": {
       "browser": true,
