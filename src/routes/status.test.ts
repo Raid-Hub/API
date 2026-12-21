@@ -229,12 +229,14 @@ describe("status state machine", async () => {
     }
     const wait = (ms: number) => clock.advanceTimersByTime(ms)
 
+    beforeEach(() => {
+        clock.useFakeTimers()
+        statusState.clearTimer()
+    })
     afterEach(() => clock.useRealTimers())
 
 
     test("api online when previously offline", () => {
-        clock.useFakeTimers()
-        statusState.clearTimer()
         statusState.isDestinyApiEnabled = false
 
         statusState.debounceOnlineEvent()
@@ -252,8 +254,6 @@ describe("status state machine", async () => {
     })
 
     test("api offline when previously online", () => {
-        clock.useFakeTimers()
-        statusState.clearTimer()
         statusState.isDestinyApiEnabled = true
 
         statusState.debounceOfflineEvent()
