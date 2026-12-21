@@ -1,0 +1,44 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.raidhub/mcp",
+  "title": "RaidHub",
+  "description": "Read-only RaidHub tools: Destiny 2 raid stats, leaderboards, clans and instances.",
+  "repository": {
+    "url": "https://github.com/Raid-Hub/API",
+    "source": "github",
+    "subfolder": "mcp"
+  },
+  "websiteUrl": "https://raidhub.io",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "raidhub-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "RAIDHUB_API_KEY",
+          "description": "Your RaidHub API key. Create one at https://raidhub.io/account/api-keys",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.raidhub.io/mcp",
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "description": "Your RaidHub API key. Create one at https://raidhub.io/account/api-keys",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
