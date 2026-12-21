@@ -10,6 +10,7 @@ import { attachUserAuth } from "./auth/user-context"
 import { servePrometheus } from "./integrations/prometheus/server"
 import { Logger } from "./lib/utils/logging"
 import { errorHandler } from "./middleware/error-handler"
+import { clientLimiter, rateLimit } from "./middleware/rate-limit"
 import { router } from "./routes"
 
 const logger = new Logger("API_INITIALIZER")
@@ -37,6 +38,8 @@ if (!process.env.PROD) {
 app.options("*", (req, res) => {
     if (req.path.startsWith("/admin")) {
         res.header("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,OPTIONS")
+    } else if (req.path.startsWith("/developer")) {
+        res.header("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS")
     } else {
         res.header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
     }
@@ -48,6 +51,7 @@ app.options("*", (req, res) => {
 // parse incoming request body with json, apply the router, handle any uncaught errors
 app.use(
     verifyApiKey,
+    rateLimit(clientLimiter, "requestsPerMinute"),
     attachUserAuth,
     attachDiscordContext,
     json(),
