@@ -1,3 +1,4 @@
+import type { ApiClient } from "@/auth/api-keys"
 import { httpRateLimitedCounter } from "@/integrations/prometheus/metrics"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { RateLimitError } from "@/schema/errors/RateLimitError"
@@ -60,6 +61,10 @@ export class TokenBucketRateLimiter {
 const clientKey = (headers: IncomingHttpHeaders, ip: string | undefined) =>
     headers["cf-connecting-ip"]?.toString() ?? ip ?? "unknown"
 
+/** A consumer's keys share one budget, so extra keys cannot multiply a quota. */
+const bucketKey = (client: ApiClient) =>
+    client.consumerId ? `consumer:${client.consumerId}` : `key:${client.keyId}`
+
 type Budget = "requestsPerMinute" | "heavyRequestsPerMinute"
 
 /**
@@ -79,7 +84,7 @@ export const rateLimit = <P, S, B, Q>(
         if (options.skipWithoutTier && tierBudget === undefined) return next()
 
         const result = tierBudget
-            ? limiter.take(`key:${req.apiClient!.keyId}`, tierBudget)
+            ? limiter.take(bucketKey(req.apiClient!), tierBudget)
             : limiter.take(clientKey(req.headers, req.ip))
         if (result.allowed) return next()
 

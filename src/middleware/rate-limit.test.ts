@@ -94,4 +94,20 @@ describe("tier budgets", () => {
 
         for (let i = 0; i < 4; i++) expect((await request(app).get("/")).status).toBe(200)
     })
+
+    test("two keys of one consumer share a single budget so extra keys do not multiply the quota", async () => {
+        setSystemTime(new Date("2026-01-01T00:00:00Z"))
+        const limiter = new TokenBucketRateLimiter("t", 1, 10, true)
+        const app = express()
+        app.use((req, _res, next) => {
+            const keyId = req.headers["x-test-key"]!.toString()
+            req.apiClient = { ...clientWith(keyId, 6), consumerId: "42" }
+            next()
+        })
+        app.use(rateLimit(limiter, { budget: "requestsPerMinute" }))
+        app.get("/", (_, res) => void res.json({ ok: true }))
+
+        expect((await request(app).get("/").set("x-test-key", "first")).status).toBe(200)
+        expect((await request(app).get("/").set("x-test-key", "second")).status).toBe(429)
+    })
 })
