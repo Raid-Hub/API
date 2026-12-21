@@ -33,4 +33,21 @@ describe("cache control", () => {
         expect(res.status).toBe(503)
         expect(res.headers["cache-control"]).toBeUndefined()
     })
+
+    test("anonymous responses are public and vary on caller headers", async () => {
+        const res = await request(app).get("/test").query({ good: "true" })
+
+        expect(res.headers["cache-control"]).toBe("max-age=30")
+        expect(res.headers.vary).toContain("Authorization")
+        expect(res.headers.vary).toContain("Origin")
+    })
+
+    test("authenticated responses are private so shared caches never store them", async () => {
+        const res = await request(app)
+            .get("/test")
+            .query({ good: "true" })
+            .set("Authorization", "Bearer abc")
+
+        expect(res.headers["cache-control"]).toBe("private, max-age=30")
+    })
 })
