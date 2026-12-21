@@ -1,6 +1,7 @@
 import { canAccessProtectedResource } from "@/auth/protected-resource"
 import { RaidHubRoute } from "@/core/RaidHubRoute"
 import { cacheControl } from "@/middleware/cache-control"
+import { heavyLimiter, rateLimit } from "@/middleware/rate-limit"
 import { zTeammate } from "@/schema/components/Teammate"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { zBigIntString } from "@/schema/input"
@@ -38,7 +39,7 @@ export const playerTeammatesRoute = new RaidHubRoute({
             }
         ]
     },
-    middleware: [cacheControl(600)],
+    middleware: [rateLimit(heavyLimiter, "heavyRequestsPerMinute"), cacheControl(600)],
     async handler(req) {
         const { membershipId } = req.params
 

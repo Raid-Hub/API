@@ -9,6 +9,7 @@ const TOKEN_EXPIRY = 3600
 
 export const adminAuthorizationRoute = new RaidHubRoute({
     method: "post",
+    scope: "admin:*",
     description: "Authorize an admin user. Requires the client secret.",
     body: z.object({
         bungieMembershipId: zDigitString(),

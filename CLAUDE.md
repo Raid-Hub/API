@@ -11,13 +11,11 @@ Run before every push, and after each change while iterating:
 
 Tests need the local backing services once per machine: `bun run db:up` runs the shared script in the sibling `../infra` repo (`dev-stack/up.sh`; needs Docker running and the sibling `../Services` checkout). It starts Postgres, ClickHouse, RabbitMQ and Prometheus, then migrates and seeds. Test secrets default in `src/lib/test-env.ts`, which also fakes Bungie (a `fetch` interceptor for www.bungie.net) and R2 (a local HTTP server), so no API keys are needed. Do not add tests that call a live third-party service.
 
-The MCP server in `mcp/` is a separate package with its own dependencies; `verify` checks it too. It only calls the public HTTP API, so keep it free of imports from `src/`.
-
 After changing a route schema, run `bun docs` and commit `open-api/openapi.json`.
 
 ## Cloud verification
 
-CI (`test.yml`, `static-checks.yml`) runs on pushes to `agent/**` branches and on PRs to `main`, so a pushed branch is verified without a PR. Check with `gh run list --branch <branch>` (needs the personal GitHub account, not the work one).
+CI (`test.yml`, `static-checks.yml`) runs on every pushed branch except `main` and on PRs to `main`, so a pushed branch is verified without a PR. Check with `gh run list --branch <branch>` (needs the personal GitHub account, not the work one).
 
 ## Conventions
 

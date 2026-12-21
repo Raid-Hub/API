@@ -1,10 +1,12 @@
 /* eslint-disable @typescript-eslint/ban-types, @typescript-eslint/no-explicit-any */
 import { authFromHeaders } from "@/auth/user-context"
+import { httpErrorCounter } from "@/integrations/prometheus/metrics"
 import { Logger } from "@/lib/utils/logging"
 import { AuditRouteConfig, auditRoute } from "@/middleware/audit-log"
 import { durationMetrics } from "@/middleware/duration-metrics"
 import { regionMetrics } from "@/middleware/region-metrics"
 import { requestLogging } from "@/middleware/request-logging"
+import { requireScope } from "@/middleware/require-scope"
 import { zApiKeyError } from "@/schema/errors/ApiKeyError"
 import { BodyValidationError, zBodyValidationError } from "@/schema/errors/BodyValidationError"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
@@ -12,6 +14,7 @@ import { zInsufficientPermissionsError } from "@/schema/errors/InsufficientPermi
 import { zInternalServerError } from "@/schema/errors/InternalServerError"
 import { PathValidationError, zPathValidationError } from "@/schema/errors/PathValidationError"
 import { QueryValidationError, zQueryValidationError } from "@/schema/errors/QueryValidationError"
+import { zRateLimitError } from "@/schema/errors/RateLimitError"
 import { RequestHandler, Router } from "express"
 import { IncomingHttpHeaders } from "http"
 import { ZodObject, ZodType, ZodTypeAny, ZodUnknown, z } from "zod"
@@ -59,6 +62,7 @@ export class RaidHubRoute<
     private parent: RaidHubRouter | null = null
     private readonly isAdministratorRoute: boolean = false
     private readonly isProtectedPlayerRoute: boolean = false
+    private readonly scope: string
     private readonly isDeprecated: boolean = false
     private readonly auditConfig: AuditRouteConfig | null = null
     private readonly middlewares: RequestHandler<
@@ -85,6 +89,8 @@ export class RaidHubRoute<
         body?: Body | null
         isAdministratorRoute?: boolean
         isProtectedPlayerRoute?: boolean
+        /** Scope a stored API key must carry to call this route. Defaults to public:read. */
+        scope?: string
         isDeprecated?: boolean
         /** Emits structured ADMIN_ACTION audit logs for accountability */
         audit?: AuditRouteConfig
@@ -115,6 +121,7 @@ export class RaidHubRoute<
         this.bodySchema = args.body ?? null
         this.isAdministratorRoute = args.isAdministratorRoute ?? false
         this.isProtectedPlayerRoute = args.isProtectedPlayerRoute ?? false
+        this.scope = args.scope ?? "public:read"
         this.isDeprecated = args.isDeprecated ?? false
         this.auditConfig = args.audit ?? null
         this.middlewares = args.middleware ?? []
@@ -218,6 +225,7 @@ export class RaidHubRoute<
             durationMetrics(this.getFullPath()),
             regionMetrics(),
             requestLogging(),
+            requireScope(this.scope),
             this.validateParams,
             this.validateQuery,
             this.validateBody,
@@ -246,6 +254,7 @@ export class RaidHubRoute<
                     if (result.success) {
                         res.status(this.successCode).json(response)
                     } else {
+                        httpErrorCounter.labels(this.getFullPath(), result.code).inc()
                         res.status(
                             this.errors.find(err => err.code === result.code)!.statusCode
                         ).json(response)
@@ -299,6 +308,7 @@ export class RaidHubRoute<
             body: this.bodySchema,
             isAdministratorRoute: this.isAdministratorRoute,
             isProtectedPlayerRoute: this.isProtectedPlayerRoute,
+            scope: this.scope,
             audit: this.auditConfig ?? undefined,
             middleware: this.middlewares,
             handler: this.handler,
@@ -323,10 +333,13 @@ export class RaidHubRoute<
                 registerError(code, schema)
             ]),
             [401, "Unauthorized", zApiKeyError],
-            this.isAdministratorRoute ? [403, "Forbidden", zInsufficientPermissionsError] : null,
+            this.errors.some(e => e.code === ErrorCode.InsufficientPermissionsError)
+                ? null
+                : [403, "Forbidden", zInsufficientPermissionsError],
             this.paramsSchema ? [404, "Not found", zPathValidationError] : null,
             this.querySchema ? [400, "Bad request", zQueryValidationError] : null,
             this.bodySchema ? [400, "Bad request", zBodyValidationError] : null,
+            [429, "Too Many Requests", zRateLimitError],
             [500, "Internal Server Error", zInternalServerError]
         ].filter(Boolean) as [number, string, ZodObject<any>][]
 
