@@ -15,36 +15,57 @@ const LEADERBOARD_CATEGORIES = [
     "in-raid-time"
 ] as const
 
+const READ_ONLY = {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true
+} as const
+
 export class RaidHubTools {
     constructor(private readonly client: RaidHubClient) {}
 
     register(server: McpServer) {
-        server.tool(
+        server.registerTool(
             "search_player",
-            "Find Destiny 2 players by Bungie name prefix. Returns membership ids to use with other tools.",
             {
-                query: z.string().min(1).max(40),
-                count: z.number().int().min(1).max(20).default(10)
+                title: "Search players",
+                description:
+                    "Find Destiny 2 players by Bungie name prefix. Returns membership ids to use with other tools.",
+                inputSchema: {
+                    query: z.string().min(1).max(40),
+                    count: z.number().int().min(1).max(20).default(10)
+                },
+                annotations: READ_ONLY
             },
             ({ query, count }) =>
                 this.call(() => this.client.get("/player/search", { query, count }))
         )
 
-        server.tool(
+        server.registerTool(
             "get_player_profile",
-            "Raid stats, rankings and world-first entries for one player. Private profiles are not available.",
-            { membershipId },
+            {
+                title: "Player profile",
+                description:
+                    "Raid stats, rankings and world-first entries for one player. Private profiles are not available.",
+                inputSchema: { membershipId },
+                annotations: READ_ONLY
+            },
             ({ membershipId }) =>
                 this.call(() => this.client.get(`/player/${membershipId}/profile`))
         )
 
-        server.tool(
+        server.registerTool(
             "get_global_leaderboard",
-            "Individual global leaderboard page for a category.",
             {
-                category: z.enum(LEADERBOARD_CATEGORIES),
-                page: z.number().int().min(1).max(100).default(1),
-                count: z.number().int().min(10).max(50).default(25)
+                title: "Global leaderboard",
+                description: "Individual global leaderboard page for a category.",
+                inputSchema: {
+                    category: z.enum(LEADERBOARD_CATEGORIES),
+                    page: z.number().int().min(1).max(100).default(1),
+                    count: z.number().int().min(10).max(50).default(25)
+                },
+                annotations: READ_ONLY
             },
             ({ category, page, count }) =>
                 this.call(() =>
@@ -52,24 +73,38 @@ export class RaidHubTools {
                 )
         )
 
-        server.tool(
+        server.registerTool(
             "get_instance",
-            "One raid completion or attempt by instance id: activity, time, players and leaderboard ranks.",
-            { instanceId: z.string().regex(/^\d+$/, "Digits only") },
+            {
+                title: "Raid instance",
+                description:
+                    "One raid completion or attempt by instance id: activity, time, players and leaderboard ranks.",
+                inputSchema: { instanceId: z.string().regex(/^\d+$/, "Digits only") },
+                annotations: READ_ONLY
+            },
             ({ instanceId }) => this.call(() => this.client.get(`/instance/${instanceId}`))
         )
 
-        server.tool(
+        server.registerTool(
             "get_clan_stats",
-            "Aggregate raid stats and rankings for a Bungie clan by group id. Heavy: prefer sparingly.",
-            { groupId: z.string().regex(/^\d+$/, "Digits only") },
+            {
+                title: "Clan stats",
+                description:
+                    "Aggregate raid stats and rankings for a Bungie clan by group id. Heavy: prefer sparingly.",
+                inputSchema: { groupId: z.string().regex(/^\d+$/, "Digits only") },
+                annotations: READ_ONLY
+            },
             ({ groupId }) => this.call(() => this.client.get(`/clan/${groupId}`))
         )
 
-        server.tool(
+        server.registerTool(
             "get_status",
-            "Health of RaidHub's data pipeline and the Destiny API.",
-            {},
+            {
+                title: "RaidHub status",
+                description: "Health of RaidHub's data pipeline and the Destiny API.",
+                inputSchema: {},
+                annotations: READ_ONLY
+            },
             () => this.call(() => this.client.get("/status"))
         )
     }
