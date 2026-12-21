@@ -29,6 +29,8 @@ export class InternalApiError extends Error {
     }
 }
 
+const INTERNAL_API_TIMEOUT_MS = 5_000
+
 /**
  * Generic HTTP client for internal API calls.
  * Throws errors on non-OK status codes, but allows JSON parsing errors to propagate naturally.
@@ -39,7 +41,10 @@ export const internalApiFetch = async <T>(
     options?: RequestInit
 ): Promise<T> => {
     const urlObj = typeof url === "string" ? new URL(url) : url
-    const response = await fetch(urlObj, options)
+    const response = await fetch(urlObj, {
+        signal: AbortSignal.timeout(INTERNAL_API_TIMEOUT_MS),
+        ...options
+    })
 
     if (!response.ok) {
         throw new InternalApiError({
