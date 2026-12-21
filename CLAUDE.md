@@ -15,7 +15,7 @@ After changing a route schema, run `bun docs` and commit `open-api/openapi.json`
 
 ## Cloud verification
 
-CI (`test.yml`, `static-checks.yml`) runs on pushes to `agent/**` branches and on PRs to `main`, so a pushed branch is verified without a PR. Check with `gh run list --branch <branch>` (needs the personal GitHub account, not the work one).
+CI (`test.yml`, `static-checks.yml`) runs on every pushed branch except `main` and on PRs to `main`, so a pushed branch is verified without a PR. Check with `gh run list --branch <branch>` (needs the personal GitHub account, not the work one).
 
 ## Conventions
 
