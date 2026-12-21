@@ -33,7 +33,7 @@ You can regenerate the Open API schema doc with `bun docs`
 
 ### Testing
 
-Static linting and typescript compliation checks can be run with `bun lint` and `bun types` respectively. Running integration tests locally is not yet fully supported, but you can run basic unit tests with `bun:test`
+Static checks run with `bun lint` and `bun typecheck`. `bun test` works without extra setup for tests that do not need a database (test secrets are defaulted in `src/lib/test-env.ts`); tests that query Postgres need the Services stack from the steps above and run in CI against a pinned version of it.
 
 ## Resources and Tools
 
@@ -42,4 +42,4 @@ Static linting and typescript compliation checks can be run with `bun lint` and 
 -   Bun (Runtime & Package manager) https://bun.sh/docs
 -   Zod (Schema Validation) https://zod.dev/
 -   Zod to OpenAPI https://github.com/asteasolutions/zod-to-openapi
--   postgrejs https://www.npmjs.com/package/postgrejs
+-   node-postgres https://node-postgres.com/
