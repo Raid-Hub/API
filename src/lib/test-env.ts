@@ -1,0 +1,7 @@
+process.env.JWT_SECRET ??= "test-jwt-secret"
+process.env.CLIENT_SECRET ??= "test-client-secret"
+process.env.ADMIN_CLIENT_SECRET ??= "test-admin-secret"
+process.env.POSTGRES_USER ??= "dev"
+process.env.POSTGRES_PASSWORD ??= "password"
+process.env.POSTGRES_WRITABLE_USER ??= "dev"
+process.env.POSTGRES_WRITABLE_PASSWORD ??= "password"
