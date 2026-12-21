@@ -2,6 +2,7 @@
 import { authFromHeaders } from "@/auth/user-context"
 import { Logger } from "@/lib/utils/logging"
 import { AuditRouteConfig, auditRoute } from "@/middleware/audit-log"
+import { httpErrorCounter } from "@/integrations/prometheus/metrics"
 import { durationMetrics } from "@/middleware/duration-metrics"
 import { regionMetrics } from "@/middleware/region-metrics"
 import { requestLogging } from "@/middleware/request-logging"
@@ -246,6 +247,7 @@ export class RaidHubRoute<
                     if (result.success) {
                         res.status(this.successCode).json(response)
                     } else {
+                        httpErrorCounter.labels(this.getFullPath(), result.code).inc()
                         res.status(
                             this.errors.find(err => err.code === result.code)!.statusCode
                         ).json(response)

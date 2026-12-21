@@ -25,7 +25,7 @@ export const requestLogging = <
                 path: req.path,
                 url: req.ip,
                 method: req.method,
-                statusCode: req.statusCode,
+                statusCode: res.statusCode,
                 duration: `${locals._duration}ms`,
                 region: locals._region,
                 asn: locals._asn,
