@@ -1,7 +1,11 @@
 import { describe, expect, mock, test } from "bun:test"
 
 const channel = { on: () => channel, sendToQueue: () => true }
-const connection = { on: () => connection, createChannel: async () => channel, close: async () => {} }
+const connection = {
+    on: () => connection,
+    createChannel: async () => channel,
+    close: async () => {}
+}
 
 let attempts = 0
 mock.module("amqplib", () => ({
