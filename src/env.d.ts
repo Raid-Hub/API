@@ -20,10 +20,10 @@ declare module "bun" {
         RABBIT_API_PASSWORD?: string
         BUNGIE_API_KEY: string
         DISCORD_BOT_TOKEN?: string
-        R2_ENDPOINT: string
-        R2_ACCESS_KEY_ID: string
-        R2_SECRET_ACCESS_KEY: string
-        R2_BUCKET: string
+        R2_ENDPOINT?: string
+        R2_ACCESS_KEY_ID?: string
+        R2_SECRET_ACCESS_KEY?: string
+        R2_BUCKET?: string
         CLICKHOUSE_DATABASE?: string
         CLICKHOUSE_USER: string
         CLICKHOUSE_PASSWORD: string
