@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test"
+import { afterAll, afterEach, beforeEach, describe, expect, jest, spyOn, test } from "bun:test"
 
 import { getFixturePool } from "@/lib/test-fixture-db"
 import { expectOk } from "@/lib/test-utils"
@@ -222,41 +222,50 @@ describe("status 200", () => {
 
 describe("status state machine", async () => {
     statusState.debounce = 15
-    const wait = (ms: number) =>
-        new Promise<void>(resolve => {
-            setTimeout(resolve, ms)
-        })
+    const clock = jest as unknown as {
+        useFakeTimers(): void
+        useRealTimers(): void
+        advanceTimersByTime(ms: number): void
+    }
+    const wait = (ms: number) => clock.advanceTimersByTime(ms)
 
-    test("api online when previously offline", async () => {
+    afterEach(() => clock.useRealTimers())
+
+
+    test("api online when previously offline", () => {
+        clock.useFakeTimers()
+        statusState.clearTimer()
         statusState.isDestinyApiEnabled = false
 
         statusState.debounceOnlineEvent()
         expect(statusState.isDestinyApiEnabled).toBeFalse()
         expect(statusState.timer).not.toBeNull()
 
-        await wait(10)
+        wait(10)
         statusState.debounceOnlineEvent()
         expect(statusState.isDestinyApiEnabled).toBeFalse()
         expect(statusState.timer).not.toBeNull()
 
-        await wait(10)
+        wait(10)
         expect(statusState.isDestinyApiEnabled).toBeTrue()
         expect(statusState.timer).toBeNull()
     })
 
-    test("api offline when previously online", async () => {
+    test("api offline when previously online", () => {
+        clock.useFakeTimers()
+        statusState.clearTimer()
         statusState.isDestinyApiEnabled = true
 
         statusState.debounceOfflineEvent()
         expect(statusState.isDestinyApiEnabled).toBeTrue()
         expect(statusState.timer).not.toBeNull()
 
-        await wait(10)
+        wait(10)
         statusState.debounceOfflineEvent()
         expect(statusState.isDestinyApiEnabled).toBeTrue()
         expect(statusState.timer).not.toBeNull()
 
-        await wait(10)
+        wait(10)
         expect(statusState.isDestinyApiEnabled).toBeFalse()
         expect(statusState.timer).toBeNull()
     })
@@ -268,12 +277,12 @@ describe("status state machine", async () => {
         expect(statusState.isDestinyApiEnabled).toBeTrue()
         expect(statusState.timer).not.toBeNull()
 
-        await wait(10)
+        wait(10)
         statusState.debounceOnlineEvent()
         expect(statusState.isDestinyApiEnabled).toBeTrue()
         expect(statusState.timer).toBeNull()
 
-        await wait(10)
+        wait(10)
         expect(statusState.isDestinyApiEnabled).toBeTrue()
         expect(statusState.timer).toBeNull()
     })
@@ -285,12 +294,12 @@ describe("status state machine", async () => {
         expect(statusState.isDestinyApiEnabled).toBeFalse()
         expect(statusState.timer).not.toBeNull()
 
-        await wait(10)
+        wait(10)
         statusState.debounceOfflineEvent()
         expect(statusState.isDestinyApiEnabled).toBeFalse()
         expect(statusState.timer).toBeNull()
 
-        await wait(10)
+        wait(10)
         expect(statusState.isDestinyApiEnabled).toBeFalse()
         expect(statusState.timer).toBeNull()
     })
