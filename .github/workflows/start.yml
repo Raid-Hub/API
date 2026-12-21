@@ -5,7 +5,7 @@ on:
 
 jobs:
     start:
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-24.04
         steps:
             - name: Check if user is a repo admin
               working-directory: ./
