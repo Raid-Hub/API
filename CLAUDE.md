@@ -9,13 +9,13 @@ Run before every push, and after each change while iterating:
     bun run verify        # typecheck, lint, local tests
     bun test <path>       # one file while iterating
 
-Tests that touch Postgres need the local stack once per machine: `bun run db:up` (needs Docker running and the sibling `../Services` checkout). Test secrets and DB credentials default in `src/lib/test-env.ts`. Without a database those tests fail on connect, not on assertions. Tests listed in `scripts/external-tests.txt` need Bungie, R2, ClickHouse, RabbitMQ or Prometheus; `verify` skips them and CI runs them. Add a file to that list when a new test needs one of those services.
+Tests need the local backing services once per machine: `bun run db:up` runs the shared script in the sibling `../infra` repo (`dev-stack/up.sh`; needs Docker running and the sibling `../Services` checkout). It starts Postgres, ClickHouse, RabbitMQ and Prometheus, then migrates and seeds. Test secrets default in `src/lib/test-env.ts`, which also fakes Bungie (a `fetch` interceptor for www.bungie.net) and R2 (a local HTTP server), so no API keys are needed. Do not add tests that call a live third-party service.
 
 After changing a route schema, run `bun docs` and commit `open-api/openapi.json`.
 
 ## Cloud verification
 
-CI (`test.yml`, `static-checks.yml`) runs on pushes to `agent/**` branches and on PRs to `main`, so a pushed branch is verified without a PR. Check with `gh run list --branch <branch>` (needs the personal GitHub account, not the work one).
+CI (`test.yml`, `static-checks.yml`) runs on every pushed branch except `main` and on PRs to `main`, so a pushed branch is verified without a PR. Check with `gh run list --branch <branch>` (needs the personal GitHub account, not the work one).
 
 ## Conventions
 
