@@ -5,6 +5,7 @@ import {
     PG_BIGINT_MAX,
     zBigIntString,
     zBoolString,
+    zPage,
     zPgInt32,
     zSplitCommaSeparatedString
 } from "./input"
@@ -206,5 +207,17 @@ describe("zPgInt32", () => {
         const schema = zPgInt32()
         expect(schema.safeParse(10_000_000_000).success).toBe(false)
         expect(schema.safeParse(2_147_483_648).success).toBe(false)
+    })
+})
+
+describe("zPage", () => {
+    test("accepts the last allowed page and defaults to 1", () => {
+        expect(zPage().parse("10000")).toBe(10_000)
+        expect(zPage().parse(undefined)).toBe(1)
+    })
+
+    test("rejects pages that would force a deep OFFSET or overflow int32", () => {
+        expect(zPage().safeParse("10001").success).toBe(false)
+        expect(zPage().safeParse("99999999999").success).toBe(false)
     })
 })
