@@ -25,6 +25,7 @@ jobs:
                   go-version: "1.24"
 
             - name: Download code coverage report
+              continue-on-error: true
               uses: dawidd6/action-download-artifact@v3
               with:
                   github_token: ${{secrets.GITHUB_TOKEN}}
@@ -73,6 +74,7 @@ jobs:
             #  Compares two code coverage files and generates report as a comment
             - name: Generate Code Coverage report
               id: code-coverage
+              if: hashFiles('lcov.info') != ''
               uses: barecheck/code-coverage-action@v1
               with:
                   github-token: ${{ secrets.GITHUB_TOKEN }}
