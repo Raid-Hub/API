@@ -1,5 +1,6 @@
 import { canAccessProtectedResource } from "@/auth/protected-resource"
 import { RaidHubRoute } from "@/core/RaidHubRoute"
+import { heavyLimiter, rateLimit } from "@/middleware/rate-limit"
 import { zInstanceForPlayer } from "@/schema/components/InstanceForPlayer"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { zBigIntString, zDateString as zISODateStringInput } from "@/schema/input"
@@ -52,6 +53,7 @@ in order to optimize performance. Subsequent requests will return the full numbe
         ]
     },
     middleware: [
+        rateLimit(heavyLimiter),
         (req, res, next) => {
             // save the previous send method
             const _send = res.send.bind(res)

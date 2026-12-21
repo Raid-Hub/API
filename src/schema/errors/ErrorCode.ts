@@ -30,6 +30,7 @@ export enum ErrorCode {
     /** RaidHub error */
     InternalServerError = "InternalServerError",
     ServiceUnavailableError = "ServiceUnavailableError",
+    RateLimitError = "RateLimitError",
     /** Bungie */
     BungieServiceOffline = "BungieServiceOffline"
 }
