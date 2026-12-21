@@ -18,7 +18,9 @@ export const zPgInt32 = () =>
         message: `Must be at most ${PG_INT32_MAX}`
     })
 
-export const zPage = () => z.coerce.number().int().positive().default(1)
+export const MAX_PAGE = 100_000
+
+export const zPage = () => z.coerce.number().int().positive().max(MAX_PAGE).default(1)
 
 export const zBoolString = () =>
     // @ts-expect-error - ZodEffects type doesn't match ZodBoolean but the type assertion
