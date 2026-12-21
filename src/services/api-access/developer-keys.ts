@@ -13,6 +13,11 @@ export type DeveloperKey = {
 
 export type IssuedKey = DeveloperKey & { key: string }
 
+export type IssueResult =
+    | { outcome: "issued"; key: IssuedKey }
+    | { outcome: "limit" }
+    | { outcome: "suspended" }
+
 export class DeveloperKeysService {
     static generateKey(): string {
         return `rh_${randomBytes(32).toString("base64url")}`
@@ -28,37 +33,40 @@ export class DeveloperKeysService {
                     k.last_used_at AS "lastUsedAt", k.revoked_at AS "revokedAt"
              FROM api_access.key k
              JOIN api_access.consumer c ON c.id = k.consumer_id
-             WHERE c.owner_membership_id = $1::bigint
+             WHERE c.owner_membership_id = $1::bigint AND c.kind = 'third_party'
              ORDER BY k.created_at DESC`,
             { params: [ownerMembershipId] }
         )
     }
 
-    /** Returns null when the owner already holds the maximum number of active keys. */
-    async issue(ownerMembershipId: string, name: string): Promise<IssuedKey | null> {
+    async issue(ownerMembershipId: string, name: string): Promise<IssueResult> {
         const key = DeveloperKeysService.generateKey()
 
         return pgAdmin.transaction(async tx => {
-            // Serialises concurrent issues for one owner so the limit cannot be raced past.
-            await tx.queryRow("SELECT pg_advisory_xact_lock($1::bigint)", {
-                params: [ownerMembershipId]
-            })
-
-            const active = await tx.queryRow<{ count: number }>(
-                `SELECT COUNT(*)::int AS "count"
-                 FROM api_access.key k
-                 JOIN api_access.consumer c ON c.id = k.consumer_id
-                 WHERE c.owner_membership_id = $1::bigint AND k.revoked_at IS NULL`,
+            // Serialises concurrent issues for one owner so the limit cannot be raced past. The
+            // two-int form keeps this lock out of the namespace of any other advisory lock.
+            await tx.queryRow(
+                "SELECT pg_advisory_xact_lock(hashtext('api_access.issue_key'), hashtext($1))",
                 { params: [ownerMembershipId] }
             )
-            if ((active?.count ?? 0) >= MAX_ACTIVE_KEYS_PER_OWNER) return null
 
-            const consumer = await tx.queryRow<{ id: string }>(
+            // One consumer per owner, so every key shares a quota and a suspension covers them all.
+            const consumer = await tx.queryRow<{ id: string; status: string }>(
                 `INSERT INTO api_access.consumer (name, kind, tier_id, owner_membership_id)
                  VALUES ($1, 'third_party', 'public', $2::bigint)
-                 RETURNING id::text AS "id"`,
+                 ON CONFLICT (owner_membership_id) WHERE kind = 'third_party' AND owner_membership_id IS NOT NULL
+                 DO UPDATE SET updated_at = NOW()
+                 RETURNING id::text AS "id", status`,
                 { params: [name, ownerMembershipId] }
             )
+            if (consumer!.status !== "active") return { outcome: "suspended" }
+
+            const active = await tx.queryRow<{ count: number }>(
+                `SELECT COUNT(*)::int AS "count" FROM api_access.key
+                 WHERE consumer_id = $1::bigint AND revoked_at IS NULL`,
+                { params: [consumer!.id] }
+            )
+            if ((active?.count ?? 0) >= MAX_ACTIVE_KEYS_PER_OWNER) return { outcome: "limit" }
 
             const row = await tx.queryRow<DeveloperKey>(
                 `INSERT INTO api_access.key (consumer_id, key_hash, key_prefix)
@@ -68,7 +76,7 @@ export class DeveloperKeysService {
                 { params: [consumer!.id, DeveloperKeysService.hash(key), key.slice(0, 8)] }
             )
 
-            return { ...row!, key }
+            return { outcome: "issued", key: { ...row!, key } }
         })
     }
 
@@ -79,7 +87,7 @@ export class DeveloperKeysService {
              SET revoked_at = NOW()
              FROM api_access.consumer c
              WHERE k.id = $1::bigint AND c.id = k.consumer_id
-               AND c.owner_membership_id = $2::bigint AND k.revoked_at IS NULL
+               AND c.owner_membership_id = $2::bigint AND c.kind = 'third_party' AND k.revoked_at IS NULL
              RETURNING k.id::text AS "id"`,
             { params: [keyId, ownerMembershipId] }
         )

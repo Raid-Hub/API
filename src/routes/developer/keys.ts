@@ -3,7 +3,6 @@ import { zApiKeyLimitError } from "@/schema/errors/ApiKeyLimitError"
 import { zApiKeyNotFoundError } from "@/schema/errors/ApiKeyNotFoundError"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { zInsufficientPermissionsError } from "@/schema/errors/InsufficientPermissionsError"
-import { zDigitString } from "@/schema/input"
 import { zISO8601DateString } from "@/schema/output"
 import {
     DeveloperKeysService,
@@ -69,14 +68,19 @@ export const createDeveloperKeyRoute = new RaidHubRoute({
                 message: "Forbidden" as const
             })
         }
-        const issued = await service.issue(req.auth.bungieMembershipId, req.body.name)
-        if (!issued) {
+        const result = await service.issue(req.auth.bungieMembershipId, req.body.name)
+        if (result.outcome === "suspended") {
+            return RaidHubRoute.fail(ErrorCode.InsufficientPermissionsError, {
+                message: "Forbidden" as const
+            })
+        }
+        if (result.outcome === "limit") {
             return RaidHubRoute.fail(ErrorCode.ApiKeyLimitError, {
                 message: "Revoke an existing key before creating another",
                 limit: MAX_ACTIVE_KEYS_PER_OWNER
             })
         }
-        return RaidHubRoute.ok(issued)
+        return RaidHubRoute.ok(result.key)
     }
 })
 
@@ -84,7 +88,7 @@ export const revokeDeveloperKeyRoute = new RaidHubRoute({
     method: "delete",
     description:
         "Revoke one of the signed-in user's API keys. Takes effect within a minute. Requires a user token.",
-    params: z.object({ keyId: zDigitString() }).strict(),
+    params: z.object({ keyId: z.string().regex(/^\d{1,18}$/) }).strict(),
     response: {
         success: { statusCode: 200, schema: z.object({ revoked: z.literal(true) }) },
         errors: [

@@ -1,7 +1,8 @@
 import { pgAdmin, pgReader } from "@/integrations/postgres"
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, afterEach, describe, expect, setSystemTime, test } from "bun:test"
 import { createHash } from "crypto"
 import { PostgresKeyDirectory } from "./api-key-directory"
+import type { StoredKeyRow } from "./api-keys"
 import { ApiKeyStore, CompositeKeyAuthenticator } from "./api-keys"
 
 const sha = (key: string) => createHash("sha256").update(key).digest()
@@ -69,6 +70,80 @@ describe("CompositeKeyAuthenticator", () => {
         expect(both.authenticate("legacy", undefined)).not.toBeNull()
         expect(both.authenticate("new", undefined)).not.toBeNull()
         expect(both.authenticate("unknown", undefined)).toBeNull()
+    })
+})
+
+const rowFor = (key: string): StoredKeyRow => ({
+    key_hash: sha(key),
+    origins: null,
+    consumer_id: "1",
+    consumer_name: "n",
+    tier_id: "public",
+    scopes: ["public:read"],
+    requests_per_minute: 300,
+    heavy_requests_per_minute: 30
+})
+
+describe("PostgresKeyDirectory without a database", () => {
+    afterEach(() => setSystemTime())
+
+    test("past the staleness bound the directory fails closed instead of honouring unconfirmed keys", async () => {
+        setSystemTime(new Date("2026-01-01T00:00:00Z"))
+        let failing = false
+        const directory = new PostgresKeyDirectory({
+            maxStaleMs: 60_000,
+            loadRows: async () => {
+                if (failing) throw new Error("db down")
+                return [rowFor("k1")]
+            }
+        })
+        await directory.refresh()
+        expect(directory.authenticate("k1", undefined)).not.toBeNull()
+
+        failing = true
+        setSystemTime(new Date("2026-01-01T00:00:30Z"))
+        await directory.refresh()
+        expect(directory.authenticate("k1", undefined)).not.toBeNull()
+
+        setSystemTime(new Date("2026-01-01T00:02:00Z"))
+        await directory.refresh()
+        expect(directory.authenticate("k1", undefined)).toBeNull()
+    })
+
+    test("overlapping refreshes share one load so a slow older result cannot revive a revoked key", async () => {
+        let loads = 0
+        let release: (rows: StoredKeyRow[]) => void = () => {}
+        const pending = new Promise<StoredKeyRow[]>(resolve => {
+            release = resolve
+        })
+        const directory = new PostgresKeyDirectory({
+            loadRows: () => {
+                loads++
+                return pending
+            }
+        })
+
+        const first = directory.refresh()
+        const second = directory.refresh()
+        release([rowFor("k1")])
+        await Promise.all([first, second])
+
+        expect(loads).toBe(1)
+    })
+
+    test("last-used is flushed by full key hash for keys that authenticated", async () => {
+        const flushed: Buffer[][] = []
+        const directory = new PostgresKeyDirectory({
+            loadRows: async () => [rowFor("used"), rowFor("unused")],
+            markUsed: async hashes => void flushed.push(hashes)
+        })
+        await directory.refresh()
+        directory.authenticate("used", undefined)
+
+        await directory.refresh()
+
+        expect(flushed).toHaveLength(1)
+        expect(flushed[0].map(h => h.toString("hex"))).toEqual([sha("used").toString("hex")])
     })
 })
 

@@ -9544,7 +9544,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d+n?$"
+              "pattern": "^\\d{1,18}$"
             },
             "required": true,
             "name": "keyId",

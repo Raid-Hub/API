@@ -115,4 +115,28 @@ describe.skipIf(!schemaPresent)("developer keys", () => {
             })
         )
     })
+
+    test("all of a user's keys belong to one consumer, so they share a quota", async () => {
+        const consumers = await pgReader.queryRow<{ count: number }>(
+            `SELECT COUNT(*)::int AS count FROM api_access.consumer WHERE owner_membership_id = $1::bigint`,
+            { params: [owner] }
+        )
+
+        expect(consumers!.count).toBe(1)
+    })
+
+    test("a suspended user cannot mint a new key to get around the suspension", async () => {
+        await pgAdmin.queryRow(
+            "UPDATE api_access.consumer SET status = 'suspended' WHERE owner_membership_id = $1::bigint",
+            { params: [owner] }
+        )
+
+        const result = await createDeveloperKeyRoute.$mock({
+            headers: as(owner),
+            body: { name: "evade" }
+        })
+
+        expectErr(result)
+        if (result.type === "err") expect(result.code).toBe(ErrorCode.InsufficientPermissionsError)
+    })
 })

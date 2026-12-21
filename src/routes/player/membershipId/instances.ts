@@ -69,7 +69,7 @@ export const playerInstancesRoute = new RaidHubRoute({
             }
         ]
     },
-    middleware: [rateLimit(heavyLimiter, { budget: "heavyRequestsPerMinute" })],
+    middleware: [rateLimit(heavyLimiter, "heavyRequestsPerMinute")],
     async handler(req) {
         const targetMembershipId = req.params.membershipId
         const player = getPlayer(targetMembershipId)

@@ -306,6 +306,7 @@ export class RaidHubRoute<
             body: this.bodySchema,
             isAdministratorRoute: this.isAdministratorRoute,
             isProtectedPlayerRoute: this.isProtectedPlayerRoute,
+            scope: this.scope,
             audit: this.auditConfig ?? undefined,
             middleware: this.middlewares,
             handler: this.handler,

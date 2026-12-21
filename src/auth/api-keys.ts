@@ -33,7 +33,7 @@ export type StoredKeyRow = {
 
 const KeySchema = z.object({
     description: z.string().optional(),
-    key: z.string().min(1),
+    key: z.string(),
     /** Legacy: "*" or a regular expression tested against the Origin header. */
     origin: z.string().default("*"),
     /** Exact Origin values (scheme and host), e.g. "https://raidhub.io". Takes precedence over origin. */
@@ -56,6 +56,8 @@ export class ApiKeyStore {
         const entries = new Map<string, KeyEntry>()
 
         for (const parsed of z.array(KeySchema).parse(raw)) {
+            // An empty key can never authenticate, and a placeholder entry must not stop startup.
+            if (parsed.key === "") continue
             const hash = hashKey(parsed.key)
             entries.set(hash, {
                 client: { keyId: hash.slice(0, 12), description: parsed.description ?? null },
@@ -193,6 +195,11 @@ export const createVerifyApiKey =
  */
 const loadAuthenticator = async (): Promise<KeyAuthenticator> => {
     const source = process.env.API_KEYS_SOURCE ?? "file"
+    if (!["file", "postgres", "both"].includes(source)) {
+        logger.error("API_KEYS_SOURCE_INVALID", new Error(`Unknown API_KEYS_SOURCE "${source}"`), {
+            action: "rejecting_all_keys"
+        })
+    }
     const sources: KeyAuthenticator[] = []
 
     if (source === "postgres" || source === "both") {
