@@ -2,6 +2,7 @@ import { httpRateLimitedCounter } from "@/integrations/prometheus/metrics"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { RateLimitError } from "@/schema/errors/RateLimitError"
 import { RequestHandler } from "express"
+import type { IncomingHttpHeaders } from "http"
 
 type Bucket = { tokens: number; updatedAt: number }
 
@@ -57,14 +58,16 @@ export class TokenBucketRateLimiter {
 }
 
 /** Cloudflare sets cf-connecting-ip; the socket address is the fallback for direct access. */
-export const clientKey: (req: Parameters<RequestHandler>[0]) => string = req =>
-    req.headers["cf-connecting-ip"]?.toString() ?? req.ip ?? "unknown"
+const clientKey = (headers: IncomingHttpHeaders, ip: string | undefined) =>
+    headers["cf-connecting-ip"]?.toString() ?? ip ?? "unknown"
 
-export const rateLimit = (limiter: TokenBucketRateLimiter): RequestHandler => {
+export const rateLimit = <P, S, B, Q>(
+    limiter: TokenBucketRateLimiter
+): RequestHandler<P, S, B, Q> => {
     return (req, res, next) => {
         if (!limiter.enabled) return next()
 
-        const result = limiter.take(clientKey(req))
+        const result = limiter.take(clientKey(req.headers, req.ip))
         if (result.allowed) return next()
 
         httpRateLimitedCounter.labels(limiter.name).inc()
@@ -78,7 +81,7 @@ export const rateLimit = (limiter: TokenBucketRateLimiter): RequestHandler => {
             }
         }
         res.set("Retry-After", String(result.retryAfterSeconds))
-        res.status(429).json(body)
+        res.status(429).json(body as unknown as S)
     }
 }
 
