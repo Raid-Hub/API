@@ -1,6 +1,8 @@
-import { RequestHandler } from "express"
+import { Request, RequestHandler } from "express"
 
-export function cacheControl<P, S, B, Q>(seconds: number): RequestHandler<P, S, B, Q> {
+export function cacheControl<P, S, B, Q>(
+    seconds: number | ((req: Request<P, S, B, Q>) => number)
+): RequestHandler<P, S, B, Q> {
     return (req, res, next) => {
         const _send = res.send.bind(res)
 
@@ -11,7 +13,10 @@ export function cacheControl<P, S, B, Q>(seconds: number): RequestHandler<P, S, 
         res.send = body => {
             if (res.statusCode === 200) {
                 const visibility = req.headers.authorization ? "private, " : ""
-                res.setHeader("Cache-Control", `${visibility}max-age=${seconds}`)
+                res.setHeader(
+                    "Cache-Control",
+                    `${visibility}max-age=${typeof seconds === "function" ? seconds(req) : seconds}`
+                )
             }
             return _send(body)
         }

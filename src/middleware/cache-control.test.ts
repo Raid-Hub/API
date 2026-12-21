@@ -50,4 +50,25 @@ describe("cache control", () => {
 
         expect(res.headers["cache-control"]).toBe("private, max-age=30")
     })
+
+    test("max-age can depend on the request, and credentialed responses stay private", async () => {
+        const dynamic = express()
+        dynamic.use(
+            "/t",
+            cacheControl<unknown, unknown, unknown, { cursor?: string }>(req =>
+                req.query.cursor ? 86400 : 30
+            ),
+            (_req, res) => void res.json({ ok: true })
+        )
+
+        const first = await request(dynamic).get("/t")
+        const paged = await request(dynamic)
+            .get("/t")
+            .query({ cursor: "x" })
+            .set("Authorization", "Bearer a")
+
+        expect(first.headers["cache-control"]).toBe("max-age=30")
+        expect(paged.headers["cache-control"]).toBe("private, max-age=86400")
+        expect(paged.headers.vary).toContain("Authorization")
+    })
 })

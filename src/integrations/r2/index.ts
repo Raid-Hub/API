@@ -29,13 +29,12 @@ export class BucketCache {
 
     private queueCacheClear(cacheKey: string) {
         clearTimeout(this.timers.get(cacheKey))
-        this.timers.set(
-            cacheKey,
-            setTimeout(() => {
-                this.cache.delete(cacheKey)
-                this.timers.delete(cacheKey)
-            }, this.ttl)
-        )
+        const timer = setTimeout(() => {
+            this.cache.delete(cacheKey)
+            this.timers.delete(cacheKey)
+        }, this.ttl)
+        timer.unref()
+        this.timers.set(cacheKey, timer)
     }
 }
 
