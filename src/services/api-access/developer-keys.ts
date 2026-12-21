@@ -5,6 +5,7 @@ export const MAX_ACTIVE_KEYS_PER_OWNER = 3
 
 export type DeveloperKey = {
     id: string
+    name: string | null
     prefix: string
     createdAt: Date
     lastUsedAt: Date | null
@@ -29,7 +30,7 @@ export class DeveloperKeysService {
 
     async list(ownerMembershipId: string): Promise<DeveloperKey[]> {
         return pgAdmin.queryRows<DeveloperKey>(
-            `SELECT k.id::text AS "id", k.key_prefix AS "prefix", k.created_at AS "createdAt",
+            `SELECT k.id::text AS "id", k.name AS "name", k.key_prefix AS "prefix", k.created_at AS "createdAt",
                     k.last_used_at AS "lastUsedAt", k.revoked_at AS "revokedAt"
              FROM api_access.key k
              JOIN api_access.consumer c ON c.id = k.consumer_id
@@ -69,11 +70,11 @@ export class DeveloperKeysService {
             if ((active?.count ?? 0) >= MAX_ACTIVE_KEYS_PER_OWNER) return { outcome: "limit" }
 
             const row = await tx.queryRow<DeveloperKey>(
-                `INSERT INTO api_access.key (consumer_id, key_hash, key_prefix)
-                 VALUES ($1::bigint, $2, $3)
-                 RETURNING id::text AS "id", key_prefix AS "prefix", created_at AS "createdAt",
+                `INSERT INTO api_access.key (consumer_id, key_hash, key_prefix, name)
+                 VALUES ($1::bigint, $2, $3, $4)
+                 RETURNING id::text AS "id", name AS "name", key_prefix AS "prefix", created_at AS "createdAt",
                            last_used_at AS "lastUsedAt", revoked_at AS "revokedAt"`,
-                { params: [consumer!.id, DeveloperKeysService.hash(key), key.slice(0, 8)] }
+                { params: [consumer!.id, DeveloperKeysService.hash(key), key.slice(0, 8), name] }
             )
 
             return { outcome: "issued", key: { ...row!, key } }

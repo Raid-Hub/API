@@ -14,6 +14,7 @@ const service = new DeveloperKeysService()
 
 const zDeveloperKey = z.object({
     id: z.string(),
+    name: z.string().nullable(),
     prefix: z.string(),
     createdAt: zISO8601DateString(),
     lastUsedAt: zISO8601DateString().nullable(),
