@@ -1,20 +1,12 @@
 #!/usr/bin/env bash
-# Start the local Postgres from the sibling Services checkout, migrate and seed it.
+# The local dev stack lives in the infra repo so API, Services and Discord share it.
 set -euo pipefail
 
-SERVICES_DIR="${RAIDHUB_SERVICES_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../Services" && pwd)}"
+INFRA_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/infra/dev-stack/up.sh"
 
-docker info >/dev/null 2>&1 || { echo "Docker is not running (open -a Docker)"; exit 1; }
+if [[ ! -x "$INFRA_SCRIPT" ]]; then
+    echo "Missing $INFRA_SCRIPT. Clone Raid-Hub/infra next to this repo and check out a branch that has dev-stack/."
+    exit 1
+fi
 
-cd "$SERVICES_DIR"
-make env
-docker compose --env-file .env up -d postgres
-
-for _ in $(seq 1 30); do
-    docker compose --env-file .env exec -T postgres pg_isready -U dev -d raidhub >/dev/null 2>&1 && break
-    sleep 2
-done
-
-# make migrate also runs ClickHouse migrations, which need that container; Postgres is migrated first.
-make migrate || echo "migrate reported errors (ClickHouse is not started by this script)"
-make seed
+exec "$INFRA_SCRIPT"
