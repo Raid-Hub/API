@@ -212,12 +212,12 @@ describe("zPgInt32", () => {
 
 describe("zPage", () => {
     test("accepts the last allowed page and defaults to 1", () => {
-        expect(zPage().parse("10000")).toBe(10_000)
+        expect(zPage().parse("100000")).toBe(100_000)
         expect(zPage().parse(undefined)).toBe(1)
     })
 
     test("rejects pages that would force a deep OFFSET or overflow int32", () => {
-        expect(zPage().safeParse("10001").success).toBe(false)
+        expect(zPage().safeParse("100001").success).toBe(false)
         expect(zPage().safeParse("99999999999").success).toBe(false)
     })
 })

@@ -18,7 +18,7 @@ export const zPgInt32 = () =>
         message: `Must be at most ${PG_INT32_MAX}`
     })
 
-export const MAX_PAGE = 10_000
+export const MAX_PAGE = 100_000
 
 export const zPage = () => z.coerce.number().int().positive().max(MAX_PAGE).default(1)
 
