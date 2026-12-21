@@ -1,5 +1,6 @@
 import { canAccessProtectedResource } from "@/auth/protected-resource"
 import { RaidHubRoute } from "@/core/RaidHubRoute"
+import { heavyLimiter, rateLimit } from "@/middleware/rate-limit"
 import { zInstanceWithPlayers } from "@/schema/components/InstanceWithPlayers"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import {
@@ -68,6 +69,7 @@ export const playerInstancesRoute = new RaidHubRoute({
             }
         ]
     },
+    middleware: [rateLimit(heavyLimiter)],
     async handler(req) {
         const targetMembershipId = req.params.membershipId
         const player = getPlayer(targetMembershipId)
