@@ -20,6 +20,7 @@ export const durationMetrics = <
     return (_, res, next) => {
         const start = Date.now()
         res.locals._startTime = start
+        res.locals._routePath = path
 
         res.once("finish", () => {
             const responseTimeInMs = Date.now() - start

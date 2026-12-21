@@ -1300,6 +1300,7 @@
             "type": "integer",
             "minimum": 0,
             "exclusiveMinimum": true,
+            "maximum": 100000,
             "default": 1,
             "description": "Page number of leaderboard data. Ignored if `search` is provided. Defaults to 1"
           }
@@ -5631,6 +5632,7 @@
               "type": "integer",
               "minimum": 0,
               "exclusiveMinimum": true,
+              "maximum": 100000,
               "default": 1,
               "description": "Page number of leaderboard data. Ignored if `search` is provided. Defaults to 1"
             },
@@ -5851,6 +5853,7 @@
               "type": "integer",
               "minimum": 0,
               "exclusiveMinimum": true,
+              "maximum": 100000,
               "default": 1,
               "description": "Page number of leaderboard data. Ignored if `search` is provided. Defaults to 1"
             },
@@ -6092,6 +6095,7 @@
               "type": "integer",
               "minimum": 0,
               "exclusiveMinimum": true,
+              "maximum": 100000,
               "default": 1,
               "description": "Page number of leaderboard data. Ignored if `search` is provided. Defaults to 1"
             },
@@ -6332,6 +6336,7 @@
               "type": "integer",
               "minimum": 0,
               "exclusiveMinimum": true,
+              "maximum": 100000,
               "default": 1,
               "description": "Page number of leaderboard data. Ignored if `search` is provided. Defaults to 1"
             },
@@ -6568,6 +6573,7 @@
               "type": "integer",
               "minimum": 0,
               "exclusiveMinimum": true,
+              "maximum": 100000,
               "default": 1,
               "description": "Page number of leaderboard data. Ignored if `search` is provided. Defaults to 1"
             },
@@ -6792,6 +6798,7 @@
               "type": "integer",
               "minimum": 0,
               "exclusiveMinimum": true,
+              "maximum": 100000,
               "default": 1,
               "description": "Page number of leaderboard data. Ignored if `search` is provided. Defaults to 1"
             },
@@ -6961,6 +6968,7 @@
               "type": "integer",
               "minimum": 0,
               "exclusiveMinimum": true,
+              "maximum": 100000,
               "default": 1
             },
             "required": false,

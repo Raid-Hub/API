@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/ban-types, @typescript-eslint/no-explicit-any */
 import { authFromHeaders } from "@/auth/user-context"
+import { httpErrorCounter } from "@/integrations/prometheus/metrics"
 import { Logger } from "@/lib/utils/logging"
 import { AuditRouteConfig, auditRoute } from "@/middleware/audit-log"
 import { durationMetrics } from "@/middleware/duration-metrics"
@@ -246,6 +247,7 @@ export class RaidHubRoute<
                     if (result.success) {
                         res.status(this.successCode).json(response)
                     } else {
+                        httpErrorCounter.labels(this.getFullPath(), result.code).inc()
                         res.status(
                             this.errors.find(err => err.code === result.code)!.statusCode
                         ).json(response)

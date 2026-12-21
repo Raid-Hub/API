@@ -3,6 +3,8 @@ import { BungieFetchConfig } from "bungie-net-core"
 import { BungieNetResponse } from "bungie-net-core/interfaces"
 import { BungieApiError } from "./error"
 
+const BUNGIE_REQUEST_TIMEOUT_MS = 10_000
+
 const htmlRegex = /<title>(.*?)<\/title>/
 
 const inMemoryCache = new Map<
@@ -43,7 +45,8 @@ export const bungiePlatformHttp = (opts: { ttl: number }) => ({
             const response = await fetch(config.url, {
                 method: config.method,
                 headers: headers,
-                body: config.body
+                body: config.body,
+                signal: AbortSignal.timeout(BUNGIE_REQUEST_TIMEOUT_MS)
             })
 
             if (response.headers.get("content-type")?.includes("application/json")) {

@@ -36,6 +36,7 @@ export function createReader(config: {
     max?: number
     idleTimeoutMillis?: number
     connectionTimeoutMillis?: number
+    statementTimeoutMillis?: number
 }) {
     const pool = createPool({ name: "reader", ...config })
 
