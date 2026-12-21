@@ -51,6 +51,27 @@ export class RaidHubTools {
                     this.client.get(`/leaderboard/individual/global/${category}`, { page, count })
                 )
         )
+
+        server.tool(
+            "get_instance",
+            "One raid completion or attempt by instance id: activity, time, players and leaderboard ranks.",
+            { instanceId: z.string().regex(/^\d+$/, "Digits only") },
+            ({ instanceId }) => this.call(() => this.client.get(`/instance/${instanceId}`))
+        )
+
+        server.tool(
+            "get_clan_stats",
+            "Aggregate raid stats and rankings for a Bungie clan by group id. Heavy: prefer sparingly.",
+            { groupId: z.string().regex(/^\d+$/, "Digits only") },
+            ({ groupId }) => this.call(() => this.client.get(`/clan/${groupId}`))
+        )
+
+        server.tool(
+            "get_status",
+            "Health of RaidHub's data pipeline and the Destiny API.",
+            {},
+            () => this.call(() => this.client.get("/status"))
+        )
     }
 
     async call(run: () => Promise<unknown>) {
