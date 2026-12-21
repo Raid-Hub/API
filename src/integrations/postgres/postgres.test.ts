@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { pgReader } from "@/integrations/postgres"
+import { pgAdmin, pgReader } from "@/integrations/postgres"
 import { createReader } from "@/integrations/postgres/reader"
 
 describe("postgres timestamptz normalization", () => {
@@ -45,5 +45,21 @@ describe("statement timeout", () => {
 
         expect(error).toBeInstanceOf(Error)
         expect((error as Error).message).toMatch(/statement timeout/)
+    })
+})
+
+describe("transaction error handling", () => {
+    test("the original error surfaces even when the server has already ended the session", async () => {
+        const original = new Error("callback failed")
+
+        const result = await pgAdmin
+            .transaction(async tx => {
+                await tx.queryRow("SELECT pg_terminate_backend(pg_backend_pid())").catch(() => null)
+                throw original
+            })
+            .catch((e: Error) => e)
+
+        expect(result).toBe(original)
+        expect((await pgAdmin.queryRow<{ one: number }>("SELECT 1 AS one"))!.one).toBe(1)
     })
 })

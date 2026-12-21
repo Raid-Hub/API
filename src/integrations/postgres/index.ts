@@ -7,6 +7,11 @@ configurePostgresParsers()
 let pgReaderClient: ReturnType<typeof createReader> | null = null
 let pgAdminClient: ReturnType<typeof createTransactional> | null = null
 
+const statementTimeoutFromEnv = () => {
+    const configured = Number(process.env.POSTGRES_STATEMENT_TIMEOUT_MS)
+    return Number.isFinite(configured) && configured > 0 ? configured : undefined
+}
+
 /** Match `getFixturePool()` / libpq defaults so tests and app hit the same host:port. */
 const postgresConnectionBase = () => ({
     host: process.env.POSTGRES_HOST || "localhost",
@@ -14,7 +19,8 @@ const postgresConnectionBase = () => ({
     database: "raidhub",
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000,
-    statementTimeoutMillis: Number(process.env.POSTGRES_STATEMENT_TIMEOUT_MS || 30000)
+    // Off unless POSTGRES_STATEMENT_TIMEOUT_MS is a positive number of milliseconds.
+    statementTimeoutMillis: statementTimeoutFromEnv()
 })
 
 const getPgReader = () => {
