@@ -12,6 +12,7 @@ import { zInsufficientPermissionsError } from "@/schema/errors/InsufficientPermi
 import { zInternalServerError } from "@/schema/errors/InternalServerError"
 import { PathValidationError, zPathValidationError } from "@/schema/errors/PathValidationError"
 import { QueryValidationError, zQueryValidationError } from "@/schema/errors/QueryValidationError"
+import { zRateLimitError } from "@/schema/errors/RateLimitError"
 import { RequestHandler, Router } from "express"
 import { IncomingHttpHeaders } from "http"
 import { ZodObject, ZodType, ZodTypeAny, ZodUnknown, z } from "zod"
@@ -327,6 +328,7 @@ export class RaidHubRoute<
             this.paramsSchema ? [404, "Not found", zPathValidationError] : null,
             this.querySchema ? [400, "Bad request", zQueryValidationError] : null,
             this.bodySchema ? [400, "Bad request", zBodyValidationError] : null,
+            [429, "Too Many Requests", zRateLimitError],
             [500, "Internal Server Error", zInternalServerError]
         ].filter(Boolean) as [number, string, ZodObject<any>][]
 

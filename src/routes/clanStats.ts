@@ -2,6 +2,7 @@ import { RaidHubRoute } from "@/core/RaidHubRoute"
 import { BungieApiError, getClan, getClanMembers } from "@/integrations/bungie"
 import { clanQueue, playersQueue } from "@/integrations/rabbitmq/queues"
 import { cacheControl } from "@/middleware/cache-control"
+import { heavyLimiter, rateLimit } from "@/middleware/rate-limit"
 import { zClanStats } from "@/schema/components/Clan"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { zBigIntString } from "@/schema/input"
@@ -17,7 +18,7 @@ export const clanStatsRoute = new RaidHubRoute({
     params: z.object({
         groupId: zBigIntString()
     }),
-    middleware: [cacheControl(30)],
+    middleware: [rateLimit(heavyLimiter), cacheControl(30)],
     response: {
         success: {
             statusCode: 200,
