@@ -1,9 +1,9 @@
+import { httpErrorCounter } from "@/integrations/prometheus/metrics"
 import { Logger } from "@/lib/utils/logging"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { InternalServerError } from "@/schema/errors/InternalServerError"
 import * as Sentry from "@sentry/bun"
 import { ErrorRequestHandler } from "express"
-import { httpErrorCounter } from "@/integrations/prometheus/metrics"
 import { RaidHubLocals } from "./types"
 
 const logger = new Logger("CATCH_ALL_ERROR_HANDLER")

@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/ban-types, @typescript-eslint/no-explicit-any */
 import { authFromHeaders } from "@/auth/user-context"
+import { httpErrorCounter } from "@/integrations/prometheus/metrics"
 import { Logger } from "@/lib/utils/logging"
 import { AuditRouteConfig, auditRoute } from "@/middleware/audit-log"
-import { httpErrorCounter } from "@/integrations/prometheus/metrics"
 import { durationMetrics } from "@/middleware/duration-metrics"
 import { regionMetrics } from "@/middleware/region-metrics"
 import { requestLogging } from "@/middleware/request-logging"
