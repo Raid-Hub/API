@@ -4,6 +4,7 @@ declare module "bun" {
         PROD?: string
         PORT?: number
         API_KEYS_PATH: string
+        API_KEYS_SOURCE?: "file" | "postgres" | "both"
         ADMIN_CLIENT_SECRET: string
         CLIENT_SECRET: string
         JWT_SECRET: string

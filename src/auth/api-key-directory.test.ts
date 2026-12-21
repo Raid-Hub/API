@@ -1,0 +1,133 @@
+import { pgAdmin, pgReader } from "@/integrations/postgres"
+import { afterAll, describe, expect, test } from "bun:test"
+import { createHash } from "crypto"
+import { PostgresKeyDirectory } from "./api-key-directory"
+import { ApiKeyStore, CompositeKeyAuthenticator } from "./api-keys"
+
+const sha = (key: string) => createHash("sha256").update(key).digest()
+
+describe("ApiKeyStore.fromRows", () => {
+    const store = ApiKeyStore.fromRows([
+        {
+            key_hash: sha("tp-key"),
+            origins: ["https://app.example"],
+            consumer_id: "7",
+            consumer_name: "Example app",
+            tier_id: "public",
+            scopes: ["public:read"]
+        },
+        {
+            key_hash: sha("srv-key"),
+            origins: null,
+            consumer_id: "8",
+            consumer_name: "Server",
+            tier_id: "bot",
+            scopes: ["public:read", "heavy:read"]
+        }
+    ])
+
+    test("a stored key resolves to its consumer, tier and scopes", () => {
+        expect(store.authenticate("tp-key", "https://app.example")).toMatchObject({
+            consumerId: "7",
+            tier: "public",
+            scopes: ["public:read"]
+        })
+    })
+
+    test("a stored key with origins rejects other origins and a missing Origin", () => {
+        expect(store.authenticate("tp-key", "https://other.example")).toBeNull()
+        expect(store.authenticate("tp-key", undefined)).toBeNull()
+    })
+
+    test("a stored key with no origins works from any caller", () => {
+        expect(store.authenticate("srv-key", undefined)).not.toBeNull()
+    })
+})
+
+describe("CompositeKeyAuthenticator", () => {
+    test("a key is accepted if any source knows it, so file and Postgres keys can coexist", () => {
+        const file = ApiKeyStore.from([{ key: "legacy", origin: "*" }])
+        const pg = ApiKeyStore.fromRows([
+            {
+                key_hash: sha("new"),
+                origins: null,
+                consumer_id: "1",
+                consumer_name: "n",
+                tier_id: "public",
+                scopes: []
+            }
+        ])
+        const both = new CompositeKeyAuthenticator([pg, file])
+
+        expect(both.authenticate("legacy", undefined)).not.toBeNull()
+        expect(both.authenticate("new", undefined)).not.toBeNull()
+        expect(both.authenticate("unknown", undefined)).toBeNull()
+    })
+})
+
+// Skipped only until the Services pin includes the api_access migration; remove then.
+const schemaPresent = await pgReader
+    .queryRow<{ present: boolean }>("SELECT to_regclass('api_access.key') IS NOT NULL AS present")
+    .then(row => row?.present ?? false)
+    .catch(() => false)
+
+describe.skipIf(!schemaPresent)("PostgresKeyDirectory", () => {
+    const keyValue = `it-${crypto.randomUUID()}`
+    let consumerId: string | null = null
+
+    afterAll(async () => {
+        if (consumerId)
+            await pgAdmin.queryRow("DELETE FROM api_access.consumer WHERE id = $1", {
+                params: [consumerId]
+            })
+    })
+
+    test("a key stops working after it is revoked and the directory refreshes", async () => {
+        const consumer = await pgAdmin.queryRow<{ id: string }>(
+            `INSERT INTO api_access.consumer (name, kind, tier_id)
+             VALUES ('directory-test', 'third_party', 'public') RETURNING id::text AS id`
+        )
+        consumerId = consumer!.id
+        await pgAdmin.queryRow(
+            `INSERT INTO api_access.key (consumer_id, key_hash, key_prefix)
+             VALUES ($1, $2, 'it-')`,
+            { params: [consumerId, sha(keyValue)] }
+        )
+        const directory = new PostgresKeyDirectory()
+
+        await directory.refresh()
+        expect(directory.authenticate(keyValue, undefined)).toMatchObject({
+            consumerId,
+            tier: "public",
+            scopes: ["public:read"]
+        })
+
+        await pgAdmin.queryRow(
+            "UPDATE api_access.key SET revoked_at = NOW() WHERE consumer_id = $1",
+            {
+                params: [consumerId]
+            }
+        )
+        await directory.refresh()
+
+        expect(directory.authenticate(keyValue, undefined)).toBeNull()
+    })
+
+    test("a suspended consumer's keys are rejected", async () => {
+        await pgAdmin.queryRow(
+            "UPDATE api_access.key SET revoked_at = NULL WHERE consumer_id = $1",
+            { params: [consumerId] }
+        )
+        await pgAdmin.queryRow(
+            "UPDATE api_access.consumer SET status = 'suspended' WHERE id = $1",
+            {
+                params: [consumerId]
+            }
+        )
+        const directory = new PostgresKeyDirectory()
+
+        await directory.refresh()
+
+        expect(directory.authenticate(keyValue, undefined)).toBeNull()
+    })
+})

@@ -12,6 +12,19 @@ export type ApiClient = {
     /** Stable, non-secret identifier derived from the key hash. Safe to log and label with. */
     keyId: string
     description: string | null
+    /** Set for keys stored in Postgres; file keys have no consumer. */
+    consumerId?: string
+    tier?: string
+    scopes?: readonly string[]
+}
+
+export type StoredKeyRow = {
+    key_hash: Buffer
+    origins: string[] | null
+    consumer_id: string
+    consumer_name: string
+    tier_id: string
+    scopes: string[]
 }
 
 const KeySchema = z.object({
@@ -49,6 +62,29 @@ export class ApiKeyStore {
         return new ApiKeyStore(entries)
     }
 
+    static fromRows(rows: StoredKeyRow[]): ApiKeyStore {
+        const entries = new Map<string, KeyEntry>()
+
+        for (const row of rows) {
+            const hash = row.key_hash.toString("hex")
+            const allowed = row.origins && new Set(row.origins.map(normalizeOrigin))
+            entries.set(hash, {
+                client: {
+                    keyId: hash.slice(0, 12),
+                    description: row.consumer_name,
+                    consumerId: row.consumer_id,
+                    tier: row.tier_id,
+                    scopes: row.scopes
+                },
+                matchesOrigin: allowed
+                    ? origin => !!origin && allowed.has(normalizeOrigin(origin))
+                    : () => true
+            })
+        }
+
+        return new ApiKeyStore(entries)
+    }
+
     private static originMatcher(
         key: z.infer<typeof KeySchema>,
         keyId: string
@@ -80,6 +116,23 @@ export class ApiKeyStore {
     }
 }
 
+export interface KeyAuthenticator {
+    authenticate(apiKey: string | undefined, origin: string | undefined): ApiClient | null
+}
+
+/** Tries each source in order, so Postgres keys and legacy file keys can both be live during migration. */
+export class CompositeKeyAuthenticator implements KeyAuthenticator {
+    constructor(private readonly sources: readonly KeyAuthenticator[]) {}
+
+    authenticate(apiKey: string | undefined, origin: string | undefined): ApiClient | null {
+        for (const source of this.sources) {
+            const client = source.authenticate(apiKey, origin)
+            if (client) return client
+        }
+        return null
+    }
+}
+
 const loadKeyStoreFromFile = (): Promise<ApiKeyStore> =>
     file(process.env.API_KEYS_PATH ?? "./api-keys.json", { type: "application/json" })
         .json()
@@ -97,7 +150,7 @@ const loadKeyStoreFromFile = (): Promise<ApiKeyStore> =>
         })
 
 export const createVerifyApiKey =
-    (store: Promise<ApiKeyStore>): RequestHandler =>
+    (store: Promise<KeyAuthenticator>): RequestHandler =>
     async (req, res, next) => {
         if (!process.env.PROD) {
             res.set("Access-Control-Allow-Origin", "*")
@@ -126,4 +179,25 @@ export const createVerifyApiKey =
         res.status(401).send(err)
     }
 
-export const verifyApiKey = createVerifyApiKey(loadKeyStoreFromFile())
+/**
+ * API_KEYS_SOURCE selects where keys come from: "file" (default), "postgres", or "both".
+ * Postgres requires the api_access schema from the Services repo.
+ */
+const loadAuthenticator = async (): Promise<KeyAuthenticator> => {
+    const source = process.env.API_KEYS_SOURCE ?? "file"
+    const sources: KeyAuthenticator[] = []
+
+    if (source === "postgres" || source === "both") {
+        const { PostgresKeyDirectory } = await import("./api-key-directory")
+        const directory = new PostgresKeyDirectory()
+        await directory.start()
+        sources.push(directory)
+    }
+    if (source === "file" || source === "both") {
+        sources.push(await loadKeyStoreFromFile())
+    }
+
+    return new CompositeKeyAuthenticator(sources)
+}
+
+export const verifyApiKey = createVerifyApiKey(loadAuthenticator())
