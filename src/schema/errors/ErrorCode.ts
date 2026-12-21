@@ -8,6 +8,8 @@ export enum ErrorCode {
     PathValidationError = "PathValidationError",
     QueryValidationError = "QueryValidationError",
     BodyValidationError = "BodyValidationError",
+    ApiKeyLimitError = "ApiKeyLimitError",
+    ApiKeyNotFoundError = "ApiKeyNotFoundError",
     /** Specific */
     PlayerNotFoundError = "PlayerNotFoundError",
     PlayerPrivateProfileError = "PlayerPrivateProfileError",
@@ -28,6 +30,7 @@ export enum ErrorCode {
     /** RaidHub error */
     InternalServerError = "InternalServerError",
     ServiceUnavailableError = "ServiceUnavailableError",
+    RateLimitError = "RateLimitError",
     /** Bungie */
     BungieServiceOffline = "BungieServiceOffline"
 }
