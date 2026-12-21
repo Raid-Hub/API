@@ -18,25 +18,24 @@ export class TokenBucketRateLimiter {
     ) {}
 
     /** Takes one token for the key, or reports how long until one is available. */
-    take(key: string): { allowed: true } | { allowed: false; retryAfterSeconds: number } {
+    take(
+        key: string,
+        perMinute?: number
+    ): { allowed: true } | { allowed: false; retryAfterSeconds: number } {
+        // A tier budget replaces the default refill rate; the burst stays the limiter's capacity.
+        const refillPerSecond = perMinute !== undefined ? perMinute / 60 : this.refillPerSecond
         const now = Date.now()
         const bucket = this.buckets.get(key) ?? { tokens: this.capacity, updatedAt: now }
 
         const elapsedSeconds = (now - bucket.updatedAt) / 1000
-        bucket.tokens = Math.min(
-            this.capacity,
-            bucket.tokens + elapsedSeconds * this.refillPerSecond
-        )
+        bucket.tokens = Math.min(this.capacity, bucket.tokens + elapsedSeconds * refillPerSecond)
         bucket.updatedAt = now
 
         if (bucket.tokens < 1) {
             this.buckets.set(key, bucket)
             return {
                 allowed: false,
-                retryAfterSeconds: Math.max(
-                    1,
-                    Math.ceil((1 - bucket.tokens) / this.refillPerSecond)
-                )
+                retryAfterSeconds: Math.max(1, Math.ceil((1 - bucket.tokens) / refillPerSecond))
             }
         }
 
@@ -61,13 +60,27 @@ export class TokenBucketRateLimiter {
 const clientKey = (headers: IncomingHttpHeaders, ip: string | undefined) =>
     headers["cf-connecting-ip"]?.toString() ?? ip ?? "unknown"
 
+type Budget = "requestsPerMinute" | "heavyRequestsPerMinute"
+
+/**
+ * Without a budget the limiter is keyed on the caller's address. With one, a caller holding a tier
+ * key is keyed on that key and refilled at the tier's per-minute rate; callers without tier
+ * limits (file keys, no key) fall back to the address and the limiter's default rate, or are
+ * skipped when skipWithoutTier is set.
+ */
 export const rateLimit = <P, S, B, Q>(
-    limiter: TokenBucketRateLimiter
+    limiter: TokenBucketRateLimiter,
+    options: { budget?: Budget; skipWithoutTier?: boolean } = {}
 ): RequestHandler<P, S, B, Q> => {
     return (req, res, next) => {
         if (!limiter.enabled) return next()
 
-        const result = limiter.take(clientKey(req.headers, req.ip))
+        const tierBudget = options.budget && req.apiClient?.limits?.[options.budget]
+        if (options.skipWithoutTier && tierBudget === undefined) return next()
+
+        const result = tierBudget
+            ? limiter.take(`key:${req.apiClient!.keyId}`, tierBudget)
+            : limiter.take(clientKey(req.headers, req.ip))
         if (result.allowed) return next()
 
         httpRateLimitedCounter.labels(limiter.name).inc()
@@ -89,4 +102,7 @@ export const rateLimit = <P, S, B, Q>(
 export const globalLimiter = new TokenBucketRateLimiter("global", 120, 10)
 
 /** Routes that run unbounded-history SQL (teammates, instances, history, clan stats). */
+/** Every authenticated request on a tier key, at the tier's rate. */
+export const clientLimiter = new TokenBucketRateLimiter("client", 120, 10)
+
 export const heavyLimiter = new TokenBucketRateLimiter("heavy", 20, 0.5)

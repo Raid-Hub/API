@@ -39,7 +39,7 @@ export const playerTeammatesRoute = new RaidHubRoute({
             }
         ]
     },
-    middleware: [rateLimit(heavyLimiter), cacheControl(600)],
+    middleware: [rateLimit(heavyLimiter, { budget: "heavyRequestsPerMinute" }), cacheControl(600)],
     async handler(req) {
         const { membershipId } = req.params
 

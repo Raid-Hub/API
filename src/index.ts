@@ -10,7 +10,7 @@ import { attachUserAuth } from "./auth/user-context"
 import { servePrometheus } from "./integrations/prometheus/server"
 import { Logger } from "./lib/utils/logging"
 import { errorHandler } from "./middleware/error-handler"
-import { globalLimiter, rateLimit } from "./middleware/rate-limit"
+import { clientLimiter, globalLimiter, rateLimit } from "./middleware/rate-limit"
 import { router } from "./routes"
 
 const logger = new Logger("API_INITIALIZER")
@@ -50,6 +50,7 @@ app.options("*", (req, res) => {
 app.use(
     rateLimit(globalLimiter),
     verifyApiKey,
+    rateLimit(clientLimiter, { budget: "requestsPerMinute", skipWithoutTier: true }),
     attachUserAuth,
     attachDiscordContext,
     json(),

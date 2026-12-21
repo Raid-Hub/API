@@ -18,7 +18,7 @@ export const clanStatsRoute = new RaidHubRoute({
     params: z.object({
         groupId: zBigIntString()
     }),
-    middleware: [rateLimit(heavyLimiter), cacheControl(30)],
+    middleware: [rateLimit(heavyLimiter, { budget: "heavyRequestsPerMinute" }), cacheControl(30)],
     response: {
         success: {
             statusCode: 200,
