@@ -1,6 +1,6 @@
 import { canAccessProtectedResource } from "@/auth/protected-resource"
 import { RaidHubRoute } from "@/core/RaidHubRoute"
-import { heavyLimiter, rateLimit } from "@/middleware/rate-limit"
+import { cacheControl } from "@/middleware/cache-control"
 import { zInstanceForPlayer } from "@/schema/components/InstanceForPlayer"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { zBigIntString, zDateString as zISODateStringInput } from "@/schema/input"
@@ -52,23 +52,8 @@ in order to optimize performance. Subsequent requests will return the full numbe
             }
         ]
     },
-    middleware: [
-        rateLimit(heavyLimiter, "heavyRequestsPerMinute"),
-        (req, res, next) => {
-            // save the previous send method
-            const _send = res.send.bind(res)
-
-            // override the json method to cache with 200's
-            res.send = body => {
-                if (res.statusCode === 200) {
-                    // Cache for 1 day if we have a cursor, otherwise 30 seconds
-                    res.setHeader("Cache-Control", `max-age=${req.query.cursor ? 86400 : 30}`)
-                }
-                return _send(body)
-            }
-            next()
-        }
-    ],
+    // A page reached by cursor is immutable history, so it is cached for a day.
+    middleware: [cacheControl(req => (req.query.cursor ? 86400 : 30))],
     async handler(req) {
         const { membershipId } = req.params
         const { cursor, count } = req.query

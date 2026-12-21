@@ -7,10 +7,10 @@ export const httpRequestTimer = new Histogram({
     buckets: [0.1, 1, 5, 15, 50, 100, 200, 300, 400, 500, 1000, 2000, 5000, 10000]
 })
 
-export const httpRateLimitedCounter = new Counter({
-    name: "incoming_api_rate_limited_total",
-    help: "Requests rejected with 429 by limiter name",
-    labelNames: ["limiter"]
+export const httpErrorCounter = new Counter({
+    name: "incoming_api_errors_total",
+    help: "Failed API responses by route template and ErrorCode",
+    labelNames: ["path", "code"]
 })
 
 export const httpRequestCountByRegion = new Counter({
