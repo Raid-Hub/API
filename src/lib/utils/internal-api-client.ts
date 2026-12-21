@@ -31,6 +31,10 @@ export class InternalApiError extends Error {
 
 const INTERNAL_API_TIMEOUT_MS = 5_000
 
+// AbortSignal.any exists at runtime but not in the pinned bun-types.
+const anySignal = (signals: AbortSignal[]) =>
+    (AbortSignal as unknown as { any(s: AbortSignal[]): AbortSignal }).any(signals)
+
 /**
  * Generic HTTP client for internal API calls.
  * Throws errors on non-OK status codes, but allows JSON parsing errors to propagate naturally.
@@ -41,9 +45,10 @@ export const internalApiFetch = async <T>(
     options?: RequestInit
 ): Promise<T> => {
     const urlObj = typeof url === "string" ? new URL(url) : url
+    const timeout = AbortSignal.timeout(INTERNAL_API_TIMEOUT_MS)
     const response = await fetch(urlObj, {
-        signal: AbortSignal.timeout(INTERNAL_API_TIMEOUT_MS),
-        ...options
+        ...options,
+        signal: options?.signal ? anySignal([options.signal, timeout]) : timeout
     })
 
     if (!response.ok) {
