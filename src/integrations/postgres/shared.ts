@@ -65,6 +65,7 @@ export function createPool(config: {
     max?: number
     idleTimeoutMillis?: number
     connectionTimeoutMillis?: number
+    statementTimeoutMillis?: number
 }): Pool {
     const pool = new Pool({
         user: config.user,
@@ -76,6 +77,8 @@ export function createPool(config: {
         max: config.max ?? 10,
         idleTimeoutMillis: config.idleTimeoutMillis ?? 30000,
         connectionTimeoutMillis: config.connectionTimeoutMillis ?? 10000,
+        statement_timeout: config.statementTimeoutMillis,
+        idle_in_transaction_session_timeout: config.statementTimeoutMillis,
         allowExitOnIdle: false,
         options: `-c search_path=${TABLE_SCHEMAS.join(",")} -c timezone=UTC`
     })

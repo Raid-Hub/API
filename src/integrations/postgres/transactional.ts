@@ -11,6 +11,7 @@ export function createTransactional(config: {
     max?: number
     idleTimeoutMillis?: number
     connectionTimeoutMillis?: number
+    statementTimeoutMillis?: number
 }) {
     const pool = createPool({ name: "transactional", ...config })
 
@@ -49,16 +50,32 @@ export function createTransactional(config: {
                 }
             }
 
+            let brokenConnection: Error | undefined
+            // A checked-out client that loses its connection emits 'error'; with no listener that
+            // would be an uncaught exception.
+            const onClientError = (err: Error) => {
+                brokenConnection = err
+            }
+            client.on("error", onClientError)
             try {
                 await client.query("BEGIN")
                 const result = await callback(tx)
                 await client.query("COMMIT")
                 return result
             } catch (error) {
-                await client.query("ROLLBACK")
+                // The server may have closed the session (for example on a timeout), so a failed
+                // rollback must not replace the original error or return a dead client to the pool.
+                const rolledBack = await client.query("ROLLBACK").then(
+                    () => true,
+                    () => false
+                )
+                if (!rolledBack)
+                    brokenConnection = error instanceof Error ? error : new Error(String(error))
                 throw error
             } finally {
-                client.release()
+                // Passing an error destroys the connection instead of returning it to the pool.
+                client.off("error", onClientError)
+                client.release(brokenConnection)
             }
         }
     }
