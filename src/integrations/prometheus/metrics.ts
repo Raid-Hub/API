@@ -13,6 +13,12 @@ export const httpErrorCounter = new Counter({
     labelNames: ["path", "code"]
 })
 
+export const httpRateLimitedCounter = new Counter({
+    name: "incoming_api_rate_limited_total",
+    help: "Requests rejected with 429 by limiter name",
+    labelNames: ["limiter"]
+})
+
 export const httpRequestCountByRegion = new Counter({
     name: "incoming_api_requests_total",
     help: "Total number of HTTP requests by region (country code)",
