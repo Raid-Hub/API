@@ -1,7 +1,7 @@
 name: Static PR Checks
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref || github.run_id }}
+    group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
     cancel-in-progress: true
 
 on:
@@ -9,8 +9,8 @@ on:
         branches:
             - main
     push:
-        branches:
-            - "agent/**"
+        branches-ignore:
+            - main
 jobs:
     tsc:
         runs-on: ubuntu-latest
