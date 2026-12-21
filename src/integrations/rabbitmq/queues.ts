@@ -9,12 +9,14 @@ const rabbitmq = new RabbitConnection({
 
 export const playersQueue = new RabbitQueue<bigint>({
     queueName: "player_crawl",
-    connection: rabbitmq
+    connection: rabbitmq,
+    dedupeWindowMs: 10 * 60 * 1000
 })
 
 export const clanQueue = new RabbitQueue<bigint>({
     queueName: "clan_crawl",
-    connection: rabbitmq
+    connection: rabbitmq,
+    dedupeWindowMs: 10 * 60 * 1000
 })
 
 export const instanceCharacterQueue = new RabbitQueue<{
