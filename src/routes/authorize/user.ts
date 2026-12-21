@@ -9,6 +9,7 @@ const TOKEN_EXPIRY = 30 * 24 * 3600
 
 export const userAuthorizationRoute = new RaidHubRoute({
     method: "post",
+    scope: "player:private",
     description: "Authenticate a user. Grants permission to access restricted resources.",
     body: z.object({
         bungieMembershipId: zDigitString(),
