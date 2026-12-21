@@ -8,9 +8,7 @@ type Primitive = string | number | bigint | boolean
 
 export class RabbitQueue<T extends Primitive | Record<string, unknown>> {
     readonly queueName: string
-    private isReady = false
-    private isConnecting = false
-    private channel: Promise<amqp.Channel | null> = Promise.resolve(null)
+    private channel: Promise<amqp.Channel> | null = null
     private conn: RabbitConnection
 
     constructor(args: { queueName: string; connection: RabbitConnection }) {
@@ -18,14 +16,22 @@ export class RabbitQueue<T extends Primitive | Record<string, unknown>> {
         this.conn = args.connection
     }
 
-    private async connect() {
-        if (!this.isConnecting && !this.isReady) {
-            this.isConnecting = true
-            this.channel = this.conn.createChannel().finally(() => {
-                this.isReady = true
-                this.isConnecting = false
+    private getChannel(): Promise<amqp.Channel> {
+        if (!this.channel) {
+            const attempt = this.conn.createChannel().then(channel => {
+                const reset = () => {
+                    if (this.channel === attempt) this.channel = null
+                }
+                channel.on("close", reset)
+                channel.on("error", reset)
+                return channel
             })
+            attempt.catch(() => {
+                if (this.channel === attempt) this.channel = null
+            })
+            this.channel = attempt
         }
+        return this.channel
     }
 
     private static primitiveToBuffer(value: Primitive): Buffer {
@@ -42,11 +48,7 @@ export class RabbitQueue<T extends Primitive | Record<string, unknown>> {
 
     private async sendBuffer(buffer: Buffer, contentType: string) {
         try {
-            await this.connect()
-            const channel = await this.channel
-            if (!channel) {
-                throw new Error("Failed to create channel")
-            }
+            const channel = await this.getChannel()
 
             return channel.sendToQueue(this.queueName, buffer, {
                 contentType
