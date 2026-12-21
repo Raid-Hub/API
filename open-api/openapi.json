@@ -3520,6 +3520,10 @@
                 "id": {
                   "type": "string"
                 },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
                 "prefix": {
                   "type": "string"
                 },
@@ -3538,6 +3542,7 @@
               },
               "required": [
                 "id",
+                "name",
                 "prefix",
                 "createdAt",
                 "lastUsedAt",
@@ -9337,6 +9342,10 @@
                             "id": {
                               "type": "string"
                             },
+                            "name": {
+                              "type": "string",
+                              "nullable": true
+                            },
                             "prefix": {
                               "type": "string"
                             },
@@ -9358,6 +9367,7 @@
                           },
                           "required": [
                             "id",
+                            "name",
                             "prefix",
                             "createdAt",
                             "lastUsedAt",
