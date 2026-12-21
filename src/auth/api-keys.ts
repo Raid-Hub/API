@@ -16,6 +16,8 @@ export type ApiClient = {
     consumerId?: string
     tier?: string
     scopes?: readonly string[]
+    /** Per-minute request budgets from the tier. Absent for file keys. */
+    limits?: { requestsPerMinute: number; heavyRequestsPerMinute: number }
 }
 
 export type StoredKeyRow = {
@@ -25,6 +27,8 @@ export type StoredKeyRow = {
     consumer_name: string
     tier_id: string
     scopes: string[]
+    requests_per_minute: number
+    heavy_requests_per_minute: number
 }
 
 const KeySchema = z.object({
@@ -74,7 +78,11 @@ export class ApiKeyStore {
                     description: row.consumer_name,
                     consumerId: row.consumer_id,
                     tier: row.tier_id,
-                    scopes: row.scopes
+                    scopes: row.scopes,
+                    limits: {
+                        requestsPerMinute: row.requests_per_minute,
+                        heavyRequestsPerMinute: row.heavy_requests_per_minute
+                    }
                 },
                 matchesOrigin: allowed
                     ? origin => !!origin && allowed.has(normalizeOrigin(origin))

@@ -53,7 +53,7 @@ in order to optimize performance. Subsequent requests will return the full numbe
         ]
     },
     middleware: [
-        rateLimit(heavyLimiter),
+        rateLimit(heavyLimiter, { budget: "heavyRequestsPerMinute" }),
         (req, res, next) => {
             // save the previous send method
             const _send = res.send.bind(res)

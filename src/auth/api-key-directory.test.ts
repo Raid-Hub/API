@@ -14,7 +14,9 @@ describe("ApiKeyStore.fromRows", () => {
             consumer_id: "7",
             consumer_name: "Example app",
             tier_id: "public",
-            scopes: ["public:read"]
+            scopes: ["public:read"],
+            requests_per_minute: 300,
+            heavy_requests_per_minute: 30
         },
         {
             key_hash: sha("srv-key"),
@@ -22,7 +24,9 @@ describe("ApiKeyStore.fromRows", () => {
             consumer_id: "8",
             consumer_name: "Server",
             tier_id: "bot",
-            scopes: ["public:read", "heavy:read"]
+            scopes: ["public:read", "heavy:read"],
+            requests_per_minute: 300,
+            heavy_requests_per_minute: 30
         }
     ])
 
@@ -30,7 +34,8 @@ describe("ApiKeyStore.fromRows", () => {
         expect(store.authenticate("tp-key", "https://app.example")).toMatchObject({
             consumerId: "7",
             tier: "public",
-            scopes: ["public:read"]
+            scopes: ["public:read"],
+            limits: { requestsPerMinute: 300, heavyRequestsPerMinute: 30 }
         })
     })
 
@@ -54,7 +59,9 @@ describe("CompositeKeyAuthenticator", () => {
                 consumer_id: "1",
                 consumer_name: "n",
                 tier_id: "public",
-                scopes: []
+                scopes: [],
+                requests_per_minute: 300,
+                heavy_requests_per_minute: 30
             }
         ])
         const both = new CompositeKeyAuthenticator([pg, file])
@@ -99,7 +106,8 @@ describe.skipIf(!schemaPresent)("PostgresKeyDirectory", () => {
         expect(directory.authenticate(keyValue, undefined)).toMatchObject({
             consumerId,
             tier: "public",
-            scopes: ["public:read"]
+            scopes: ["public:read"],
+            limits: { requestsPerMinute: 300, heavyRequestsPerMinute: 30 }
         })
 
         await pgAdmin.queryRow(
@@ -129,5 +137,28 @@ describe.skipIf(!schemaPresent)("PostgresKeyDirectory", () => {
         await directory.refresh()
 
         expect(directory.authenticate(keyValue, undefined)).toBeNull()
+    })
+
+    test("keys seen since the last refresh get last_used_at written", async () => {
+        await pgAdmin.queryRow("UPDATE api_access.consumer SET status = 'active' WHERE id = $1", {
+            params: [consumerId]
+        })
+        await pgAdmin.queryRow(
+            "UPDATE api_access.key SET last_used_at = NULL WHERE consumer_id = $1",
+            {
+                params: [consumerId]
+            }
+        )
+        const directory = new PostgresKeyDirectory()
+        await directory.refresh()
+        expect(directory.authenticate(keyValue, undefined)).not.toBeNull()
+
+        await directory.refresh()
+
+        const row = await pgReader.queryRow<{ last_used_at: Date | null }>(
+            "SELECT last_used_at FROM api_access.key WHERE consumer_id = $1",
+            { params: [consumerId] }
+        )
+        expect(row!.last_used_at).toBeInstanceOf(Date)
     })
 })
