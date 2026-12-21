@@ -6,12 +6,6 @@ import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { afterAll, describe, expect, test } from "bun:test"
 import { createDeveloperKeyRoute, listDeveloperKeysRoute, revokeDeveloperKeyRoute } from "./keys"
 
-// Skipped only until the Services pin includes the api_access migration; remove then.
-const schemaPresent = await pgReader
-    .queryRow<{ present: boolean }>("SELECT to_regclass('api_access.key') IS NOT NULL AS present")
-    .then(row => row?.present ?? false)
-    .catch(() => false)
-
 const owner = "4611686019000000901"
 const otherOwner = "4611686019000000902"
 
@@ -20,7 +14,6 @@ const as = (bungieMembershipId: string) => ({
 })
 
 afterAll(async () => {
-    if (!schemaPresent) return
     await pgAdmin.queryRow(
         "DELETE FROM api_access.consumer WHERE owner_membership_id IN ($1::bigint, $2::bigint)",
         {
@@ -37,7 +30,7 @@ describe("developer keys without a token", () => {
     })
 })
 
-describe.skipIf(!schemaPresent)("developer keys", () => {
+describe("developer keys", () => {
     test("a created key is shown once, listed without its value, and works for API calls", async () => {
         const created = await createDeveloperKeyRoute.$mock({
             headers: as(owner),

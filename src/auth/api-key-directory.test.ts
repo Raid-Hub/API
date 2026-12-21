@@ -147,13 +147,7 @@ describe("PostgresKeyDirectory without a database", () => {
     })
 })
 
-// Skipped only until the Services pin includes the api_access migration; remove then.
-const schemaPresent = await pgReader
-    .queryRow<{ present: boolean }>("SELECT to_regclass('api_access.key') IS NOT NULL AS present")
-    .then(row => row?.present ?? false)
-    .catch(() => false)
-
-describe.skipIf(!schemaPresent)("PostgresKeyDirectory", () => {
+describe("PostgresKeyDirectory", () => {
     const keyValue = `it-${crypto.randomUUID()}`
     let consumerId: string | null = null
 
