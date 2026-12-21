@@ -235,7 +235,6 @@ describe("status state machine", async () => {
     })
     afterEach(() => clock.useRealTimers())
 
-
     test("api online when previously offline", () => {
         statusState.isDestinyApiEnabled = false
 
