@@ -5,6 +5,7 @@ import { AuditRouteConfig, auditRoute } from "@/middleware/audit-log"
 import { durationMetrics } from "@/middleware/duration-metrics"
 import { regionMetrics } from "@/middleware/region-metrics"
 import { requestLogging } from "@/middleware/request-logging"
+import { requireScope } from "@/middleware/require-scope"
 import { zApiKeyError } from "@/schema/errors/ApiKeyError"
 import { BodyValidationError, zBodyValidationError } from "@/schema/errors/BodyValidationError"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
@@ -60,6 +61,7 @@ export class RaidHubRoute<
     private parent: RaidHubRouter | null = null
     private readonly isAdministratorRoute: boolean = false
     private readonly isProtectedPlayerRoute: boolean = false
+    private readonly scope: string
     private readonly isDeprecated: boolean = false
     private readonly auditConfig: AuditRouteConfig | null = null
     private readonly middlewares: RequestHandler<
@@ -86,6 +88,8 @@ export class RaidHubRoute<
         body?: Body | null
         isAdministratorRoute?: boolean
         isProtectedPlayerRoute?: boolean
+        /** Scope a stored API key must carry to call this route. Defaults to public:read. */
+        scope?: string
         isDeprecated?: boolean
         /** Emits structured ADMIN_ACTION audit logs for accountability */
         audit?: AuditRouteConfig
@@ -116,6 +120,7 @@ export class RaidHubRoute<
         this.bodySchema = args.body ?? null
         this.isAdministratorRoute = args.isAdministratorRoute ?? false
         this.isProtectedPlayerRoute = args.isProtectedPlayerRoute ?? false
+        this.scope = args.scope ?? "public:read"
         this.isDeprecated = args.isDeprecated ?? false
         this.auditConfig = args.audit ?? null
         this.middlewares = args.middleware ?? []
@@ -219,6 +224,7 @@ export class RaidHubRoute<
             durationMetrics(this.getFullPath()),
             regionMetrics(),
             requestLogging(),
+            requireScope(this.scope),
             this.validateParams,
             this.validateQuery,
             this.validateBody,
@@ -324,7 +330,9 @@ export class RaidHubRoute<
                 registerError(code, schema)
             ]),
             [401, "Unauthorized", zApiKeyError],
-            this.isAdministratorRoute ? [403, "Forbidden", zInsufficientPermissionsError] : null,
+            this.errors.some(e => e.code === ErrorCode.InsufficientPermissionsError)
+                ? null
+                : [403, "Forbidden", zInsufficientPermissionsError],
             this.paramsSchema ? [404, "Not found", zPathValidationError] : null,
             this.querySchema ? [400, "Bad request", zQueryValidationError] : null,
             this.bodySchema ? [400, "Bad request", zBodyValidationError] : null,
