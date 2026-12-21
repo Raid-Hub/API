@@ -4,6 +4,7 @@ import { adminAuthorizationRoute } from "./authorize/admin"
 import { userAuthorizationRoute } from "./authorize/user"
 import { clanBasicRoute } from "./clan/basic"
 import { clanStatsRoute } from "./clanStats"
+import { developerRouter } from "./developer"
 import { instanceRoute } from "./instance"
 import { leaderboardRouter } from "./leaderboard"
 import { manifestRoute } from "./manifest"
@@ -50,6 +51,10 @@ export const router = new RaidHubRouter({
         {
             path: "/metrics",
             route: metricsRouter
+        },
+        {
+            path: "/developer",
+            route: developerRouter
         },
         {
             path: "/admin",

@@ -8,6 +8,8 @@ export enum ErrorCode {
     PathValidationError = "PathValidationError",
     QueryValidationError = "QueryValidationError",
     BodyValidationError = "BodyValidationError",
+    ApiKeyLimitError = "ApiKeyLimitError",
+    ApiKeyNotFoundError = "ApiKeyNotFoundError",
     /** Specific */
     PlayerNotFoundError = "PlayerNotFoundError",
     PlayerPrivateProfileError = "PlayerPrivateProfileError",

@@ -19,7 +19,7 @@ export interface IRaidHubRoute {
 
 export type ErrorData = readonly [
     ...{
-        statusCode: 400 | 401 | 403 | 404 | 501 | 503
+        statusCode: 400 | 401 | 403 | 404 | 409 | 501 | 503
         code: ErrorCode
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         schema: z.ZodObject<any>
