@@ -24,6 +24,7 @@ export const requestLogging = <
             logger.debug("REQUEST_COMPLETED", {
                 path: req.path,
                 url: req.ip,
+                client: req.apiClient?.keyId,
                 method: req.method,
                 statusCode: req.statusCode,
                 duration: `${locals._duration}ms`,
