@@ -11,6 +11,7 @@ export function createTransactional(config: {
     max?: number
     idleTimeoutMillis?: number
     connectionTimeoutMillis?: number
+    statementTimeoutMillis?: number
 }) {
     const pool = createPool({ name: "transactional", ...config })
 

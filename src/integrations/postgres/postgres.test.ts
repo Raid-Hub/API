@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 
 import { pgReader } from "@/integrations/postgres"
+import { createReader } from "@/integrations/postgres/reader"
 
 describe("postgres timestamptz normalization", () => {
     test("plain timestamptz columns hydrate as UTC dates", async () => {
@@ -24,5 +25,25 @@ describe("postgres timestamptz normalization", () => {
         )
         expect(new Date(row!.payload.ts).toISOString().endsWith("Z")).toBe(true)
         expect(Math.abs(Date.now() - new Date(row!.payload.ts).getTime())).toBeLessThan(500)
+    })
+})
+
+describe("statement timeout", () => {
+    test("a query running past the configured budget is cancelled by Postgres", async () => {
+        const pool = createReader({
+            host: process.env.POSTGRES_HOST || "localhost",
+            port: Number(process.env.POSTGRES_PORT || 5432),
+            database: "raidhub",
+            user: process.env.POSTGRES_USER,
+            password: process.env.POSTGRES_PASSWORD,
+            max: 1,
+            idleTimeoutMillis: 1000,
+            statementTimeoutMillis: 100
+        })
+
+        const error = await pool.queryRow("SELECT pg_sleep(5)").catch((e: Error) => e)
+
+        expect(error).toBeInstanceOf(Error)
+        expect((error as Error).message).toMatch(/statement timeout/)
     })
 })

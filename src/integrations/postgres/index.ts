@@ -13,7 +13,8 @@ const postgresConnectionBase = () => ({
     port: Number(process.env.POSTGRES_PORT || 5432),
     database: "raidhub",
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 10000
+    connectionTimeoutMillis: 10000,
+    statementTimeoutMillis: Number(process.env.POSTGRES_STATEMENT_TIMEOUT_MS || 30000)
 })
 
 const getPgReader = () => {
