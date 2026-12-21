@@ -2,34 +2,37 @@ import * as Sentry from "@sentry/bun"
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test"
 import { Logger } from "./logging"
 
+const env = process.env as Record<string, string | undefined>
+
 describe("Logger Sentry tags", () => {
-    const originalDsn = process.env.SENTRY_DSN
-    const originalEnv = process.env.NODE_ENV
+    const originalDsn = env.SENTRY_DSN
+    const originalNodeEnv = env.NODE_ENV
     const events: Sentry.ErrorEvent[] = []
     let logger: Logger
 
     beforeAll(() => {
-        process.env.SENTRY_DSN = "http://public@localhost/1"
+        env.SENTRY_DSN = "http://public@localhost/1"
         Sentry.init({
-            dsn: process.env.SENTRY_DSN,
+            dsn: env.SENTRY_DSN,
             defaultIntegrations: false,
             beforeSend: event => {
                 events.push(event)
                 return null
             }
-        })(
-            // Logger decides at construction whether it is under test, where it stays silent.
-            process.env as Record<string, string | undefined>
-        ).NODE_ENV = "development"
-        logger = new Logger("TAG_TEST")(
-            process.env as Record<string, string | undefined>
-        ).NODE_ENV = originalEnv
+        })
+
+        // Logger decides at construction whether it is under test, where it stays silent.
+        env.NODE_ENV = "development"
+        logger = new Logger("TAG_TEST")
+        env.NODE_ENV = originalNodeEnv
     })
+
     afterAll(async () => {
         await Sentry.close()
-        if (originalDsn === undefined) delete process.env.SENTRY_DSN
-        else process.env.SENTRY_DSN = originalDsn
+        if (originalDsn === undefined) delete env.SENTRY_DSN
+        else env.SENTRY_DSN = originalDsn
     })
+
     beforeEach(() => {
         events.length = 0
     })
