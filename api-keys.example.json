@@ -1,7 +1,12 @@
 [
   {
-    "description": "Copy to api-keys.json and set unique keys. origin * allows any Origin header.",
-    "origin": "*",
+    "description": "Local development. Copy to api-keys.json and set unique keys.",
+    "origins": ["http://localhost:3000"],
     "key": "00000000-0000-4000-8000-000000000001"
+  },
+  {
+    "description": "Server-side tools with no browser origin (for example the Discord bot).",
+    "origin": "*",
+    "key": "00000000-0000-4000-8000-000000000002"
   }
 ]

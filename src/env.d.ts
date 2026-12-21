@@ -1,7 +1,7 @@
 declare module "bun" {
     interface Env {
         NODE_ENV?: "test"
-        PROD?: boolean
+        PROD?: string
         PORT?: number
         API_KEYS_PATH: string
         ADMIN_CLIENT_SECRET: string
