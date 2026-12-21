@@ -4,9 +4,12 @@ const KEYS = [
     "content/splash/root-of-nightmares/large.webp"
 ]
 
+// Held at module scope so the server is not garbage collected while tests run.
+let server: ReturnType<typeof Bun.serve> | null = null
+
 /** Answers S3 ListObjectsV2 for the splash prefix, so R2 reads never leave the machine. */
 export const startR2Fake = () => {
-    const server = Bun.serve({
+    server = Bun.serve({
         port: 0,
         hostname: "127.0.0.1",
         fetch(req) {

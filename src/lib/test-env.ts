@@ -12,9 +12,8 @@ import { startR2Fake } from "./test-fakes/r2-server"
 
 installBungieFetchFake()
 
-if (!process.env.R2_ENDPOINT) {
-    process.env.R2_ENDPOINT = startR2Fake()
-    process.env.R2_ACCESS_KEY_ID ||= "test"
-    process.env.R2_SECRET_ACCESS_KEY ||= "test"
-    process.env.R2_BUCKET ||= "test"
-}
+// Tests never talk to a real bucket, whatever .env or CI provide.
+process.env.R2_ENDPOINT = startR2Fake()
+process.env.R2_ACCESS_KEY_ID = "test"
+process.env.R2_SECRET_ACCESS_KEY = "test"
+process.env.R2_BUCKET = "test"
