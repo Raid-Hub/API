@@ -4,13 +4,13 @@ import { playerProfileQueryTimer } from "@/integrations/prometheus/metrics"
 import { withHistogramTimer } from "@/integrations/prometheus/util"
 import { PlayerInfo } from "@/schema/components/PlayerInfo"
 import {
-    GauntletRaceEntry,
     PantheonVersionFirstEntry,
     PlayerProfileActivityStats,
     PlayerProfileGlobalStats,
     WorldFirstEntry
 } from "@/schema/components/PlayerProfile"
 import { sqlIsDayOne } from "@/services/instance/is-day-one"
+import { PantheonCustomRaceEntryService } from "@/services/leaderboard/team/custom"
 
 export const getPlayer = async (membershipId: bigint | string) => {
     return await pgReader.queryRow<PlayerInfo>(
@@ -214,6 +214,8 @@ export const getWorldFirstEntries = async (membershipId: bigint | string) => {
     )
 }
 
+const pantheonCustomRaceEntries = new PantheonCustomRaceEntryService()
+
 export const getGauntletRaceEntry = async (membershipId: bigint | string) => {
     return await withHistogramTimer(
         playerProfileQueryTimer,
@@ -221,29 +223,7 @@ export const getGauntletRaceEntry = async (membershipId: bigint | string) => {
             method: "getGauntletRaceEntry"
         },
         async () => {
-            try {
-                return await pgReader.queryRow<GauntletRaceEntry>(
-                    `SELECT
-                        pcr.instance_id AS "instanceId",
-                        pcr.rank::int AS "rank",
-                        134::int AS "versionId"
-                    FROM team_pantheon_custom_race_leaderboard pcr
-                    WHERE pcr.membership_ids @> $1::jsonb
-                    ORDER BY pcr.rank ASC
-                    LIMIT 1;`,
-                    { params: [`${[membershipId]}`] }
-                )
-            } catch (error) {
-                if (
-                    typeof error === "object" &&
-                    error !== null &&
-                    "code" in error &&
-                    error.code === "42P01"
-                ) {
-                    return null
-                }
-                throw error
-            }
+            return await pantheonCustomRaceEntries.getEntryForPlayer(membershipId)
         }
     )
 }
