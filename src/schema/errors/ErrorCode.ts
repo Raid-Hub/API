@@ -26,6 +26,9 @@ export enum ErrorCode {
     ProfileNotFoundError = "ProfileNotFoundError",
     VanityNotFoundError = "VanityNotFoundError",
     VanityTakenError = "VanityTakenError",
+    BadgeNotFoundError = "BadgeNotFoundError",
+    BadgeExistsError = "BadgeExistsError",
+    AccountNotLinkedError = "AccountNotLinkedError",
     /** Auth */
     InsufficientPermissionsError = "InsufficientPermissionsError",
     InvalidDiscordAuthError = "InvalidDiscordAuthError",
