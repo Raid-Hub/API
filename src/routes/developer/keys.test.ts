@@ -1,6 +1,6 @@
 import { PostgresKeyDirectory } from "@/auth/api-key-directory"
-import { generateJWT } from "@/auth/jwt"
 import { pgAdmin, pgReader } from "@/integrations/postgres"
+import { testAuthService } from "@/lib/test-fakes/auth-service"
 import { expectErr, expectOk } from "@/lib/test-utils"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { afterAll, describe, expect, test } from "bun:test"
@@ -10,7 +10,7 @@ const owner = "4611686019000000901"
 const otherOwner = "4611686019000000902"
 
 const as = (bungieMembershipId: string) => ({
-    authorization: `Bearer ${generateJWT({ isAdmin: false, bungieMembershipId, destinyMembershipIds: [] }, 600)}`
+    authorization: `Bearer ${testAuthService.token({ isAdmin: false, bungieMembershipId, destinyMembershipIds: [] })}`
 })
 
 afterAll(async () => {
