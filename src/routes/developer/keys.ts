@@ -36,7 +36,7 @@ export const listDeveloperKeysRoute = new RaidHubRoute({
         errors: [forbidden]
     },
     async handler(req) {
-        if (!req.auth) {
+        if (!req.auth?.bungieMembershipId) {
             return RaidHubRoute.fail(ErrorCode.InsufficientPermissionsError, {
                 message: "Forbidden" as const
             })
@@ -64,7 +64,7 @@ export const createDeveloperKeyRoute = new RaidHubRoute({
         ] as const
     },
     async handler(req) {
-        if (!req.auth) {
+        if (!req.auth?.bungieMembershipId) {
             return RaidHubRoute.fail(ErrorCode.InsufficientPermissionsError, {
                 message: "Forbidden" as const
             })
@@ -102,7 +102,7 @@ export const revokeDeveloperKeyRoute = new RaidHubRoute({
         ] as const
     },
     async handler(req) {
-        if (!req.auth) {
+        if (!req.auth?.bungieMembershipId) {
             return RaidHubRoute.fail(ErrorCode.InsufficientPermissionsError, {
                 message: "Forbidden" as const
             })
