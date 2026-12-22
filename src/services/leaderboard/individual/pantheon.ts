@@ -1,4 +1,5 @@
 import { pgReader } from "@/integrations/postgres"
+import { QueryBudgetMs } from "@/integrations/postgres/budgets"
 import { convertStringToBigInt, convertStringToDate } from "@/integrations/postgres/transformer"
 import { IndividualLeaderboardEntry } from "@/schema/components/LeaderboardData"
 
@@ -47,6 +48,7 @@ export const getIndividualPantheonLeaderboard = async ({
         ORDER BY ${column}_position ASC`,
         {
             params: [skip, take, versionId],
+            timeoutMillis: QueryBudgetMs.leaderboard,
             transformers: {
                 playerInfo: {
                     membershipId: convertStringToBigInt,
