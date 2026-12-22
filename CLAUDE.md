@@ -9,7 +9,7 @@ Run before every push, and after each change while iterating:
     bun run verify        # typecheck, lint, local tests
     bun test <path>       # one file while iterating
 
-Tests need the local backing services once per machine: `bun run db:up` (needs Docker running and the sibling `../Services` checkout). It starts Postgres, ClickHouse, RabbitMQ and Prometheus, then migrates and seeds. Test secrets default in `src/lib/test-env.ts`, which also fakes Bungie (a `fetch` interceptor for www.bungie.net) and R2 (a local HTTP server), so no API keys are needed. Do not add tests that call a live third-party service.
+Tests need the local backing services once per machine: `bun run db:up` (needs Docker running, goose, and the sibling `../infra` and `../Services` checkouts). It starts Postgres, ClickHouse, RabbitMQ and Prometheus from `infra/dev-stack/compose.yml`, migrates with goose, and seeds with the Services seed tool. Test secrets default in `src/lib/test-env.ts`, which also fakes Bungie (a `fetch` interceptor for www.bungie.net) and R2 (a local HTTP server), so no API keys are needed. Do not add tests that call a live third-party service.
 
 After changing a route schema, run `bun docs` and commit `open-api/openapi.json`.
 
