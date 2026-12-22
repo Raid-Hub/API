@@ -44,7 +44,15 @@ const adminRoutes: { method: keyof ReturnType<typeof request>; path: string; bod
     { method: "patch", path: "/admin/reporting/player/123", body: {} },
     { method: "get", path: "/admin/vanity" },
     { method: "put", path: "/admin/vanity/123", body: { vanity: "someone" } },
-    { method: "delete", path: "/admin/vanity/someone" }
+    { method: "delete", path: "/admin/vanity/someone" },
+    { method: "get", path: "/admin/badges" },
+    {
+        method: "post",
+        path: "/admin/badges",
+        body: { id: "founder", name: "Founder", description: "Early", iconFileName: "f.png" }
+    },
+    { method: "put", path: "/admin/badges/founder/holders/123" },
+    { method: "delete", path: "/admin/badges/founder/holders/123" }
 ]
 
 describe.each(adminRoutes)("$method $path", ({ method, path, body }) => {
