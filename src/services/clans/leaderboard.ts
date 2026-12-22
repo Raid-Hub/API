@@ -1,4 +1,5 @@
 import { pgReader } from "@/integrations/postgres"
+import { QueryBudgetMs } from "@/integrations/postgres/budgets"
 import { convertStringToBigInt, convertStringToDate } from "@/integrations/postgres/transformer"
 import { ClanLeaderboardEntry } from "@/schema/components/Clan"
 
@@ -61,6 +62,7 @@ export const getClanLeaderboard = async ({
         LIMIT $2`,
         {
             params: [skip, take],
+            timeoutMillis: QueryBudgetMs.leaderboard,
             transformers: {
                 clan: {
                     groupId: convertStringToBigInt,
