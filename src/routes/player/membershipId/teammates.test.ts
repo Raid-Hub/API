@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 
-import { generateJWT } from "@/auth/jwt"
+import { testAuthService } from "@/lib/test-fakes/auth-service"
 import { getFixturePool } from "@/lib/test-fixture-db"
 import { expectErr, expectOk } from "@/lib/test-utils"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
@@ -137,14 +137,11 @@ describe("teammates 404", () => {
 
 describe("teammates authorized", () => {
     test("returns ok for authorized private profile", async () => {
-        const token = generateJWT(
-            {
-                isAdmin: false,
-                bungieMembershipId: "123",
-                destinyMembershipIds: [teammatePrivate]
-            },
-            600
-        )
+        const token = testAuthService.token({
+            isAdmin: false,
+            bungieMembershipId: "123",
+            destinyMembershipIds: [teammatePrivate]
+        })
 
         const result = await playerTeammatesRoute.$mock({
             params: {

@@ -1,50 +1,28 @@
-import { afterEach, describe, expect, test } from "bun:test"
-
-import { generateJWT } from "./jwt"
+import { testAuthService } from "@/lib/test-fakes/auth-service"
+import { describe, expect, test } from "bun:test"
 import { authFromHeaders } from "./user-context"
 
 describe("authFromHeaders", () => {
-    const origSecret = process.env.JWT_SECRET
-
-    afterEach(() => {
-        process.env.JWT_SECRET = origSecret
-    })
-
     test("returns undefined when Authorization is missing", async () => {
         expect(await authFromHeaders({})).toBeUndefined()
     })
 
     test("returns undefined for non-Bearer scheme", async () => {
-        expect(
-            await authFromHeaders({
-                authorization: "Basic abc"
-            })
-        ).toBeUndefined()
+        expect(await authFromHeaders({ authorization: "Basic abc" })).toBeUndefined()
     })
 
     test("returns undefined for invalid JWT", async () => {
-        process.env.JWT_SECRET = "test-secret"
-        expect(
-            await authFromHeaders({
-                authorization: "Bearer not-a-jwt"
-            })
-        ).toBeUndefined()
+        expect(await authFromHeaders({ authorization: "Bearer not-a-jwt" })).toBeUndefined()
     })
 
-    test("parses Bearer JWT into auth context", async () => {
-        process.env.JWT_SECRET = "test-secret"
-        const token = generateJWT(
-            {
-                isAdmin: true,
-                bungieMembershipId: "999",
-                destinyMembershipIds: ["1", "2"]
-            },
-            600
-        )
-        const auth = await authFromHeaders({
-            authorization: `Bearer ${token}`
+    test("parses a Bearer access token into auth context", async () => {
+        const token = testAuthService.token({
+            isAdmin: true,
+            bungieMembershipId: "999",
+            destinyMembershipIds: ["1", "2"]
         })
-        expect(auth).toMatchObject({
+
+        expect(await authFromHeaders({ authorization: `Bearer ${token}` })).toMatchObject({
             isAdmin: true,
             bungieMembershipId: "999",
             destinyMembershipIds: ["1", "2"]
@@ -52,18 +30,28 @@ describe("authFromHeaders", () => {
     })
 
     test("uses first header value when authorization is an array", async () => {
-        process.env.JWT_SECRET = "test-secret"
-        const token = generateJWT(
-            {
-                isAdmin: false,
-                bungieMembershipId: "1",
-                destinyMembershipIds: []
-            },
-            600
-        )
+        const token = testAuthService.token({
+            isAdmin: false,
+            bungieMembershipId: "1",
+            destinyMembershipIds: []
+        })
         const auth = await authFromHeaders({
             authorization: [`Bearer ${token}`, "ignored"]
         } as unknown as Parameters<typeof authFromHeaders>[0])
+
         expect(auth?.bungieMembershipId).toBe("1")
+    })
+
+    test("a token signed with the retired shared secret no longer authenticates", async () => {
+        const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString(
+            "base64url"
+        )
+        const body = Buffer.from(
+            JSON.stringify({ isAdmin: true, bungieMembershipId: "1", destinyMembershipIds: [] })
+        ).toString("base64url")
+
+        expect(
+            await authFromHeaders({ authorization: `Bearer ${header}.${body}.sig` })
+        ).toBeUndefined()
     })
 })

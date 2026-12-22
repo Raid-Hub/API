@@ -1,6 +1,17 @@
-import { zDiscordInvocationContext, type DiscordInvocationContext } from "./context-jwt"
+import { z } from "zod"
 
 export const DISCORD_CONTEXT_HEADER = "x-raidhub-discord-context"
+
+export const zDiscordInvocationContext = z.object({
+    interactionId: z.string(),
+    commandName: z.string(),
+    userId: z.string(),
+    guildId: z.string().optional(),
+    channelId: z.string().optional(),
+    routeId: z.string()
+})
+
+export type DiscordInvocationContext = z.infer<typeof zDiscordInvocationContext>
 
 /**
  * The invocation context a bot states alongside its own bearer token, as base64url JSON. It
