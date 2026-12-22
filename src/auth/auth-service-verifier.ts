@@ -32,7 +32,7 @@ const zProfileClaims = z.object({
 })
 
 const zClientClaims = z.object({
-    sub: z.string().regex(/^client_/),
+    sub: z.string().regex(/^rhk_/),
     scope: z.string()
 })
 
