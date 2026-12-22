@@ -148,6 +148,21 @@ describe("auth service tokens", () => {
         expect(auth?.isAdmin).toBe(true)
     })
 
+    test("the scope set the website requests gives admin:* to an ADMIN and not to a USER, whatever else the token holds", async () => {
+        const scope = "raidhub:read raidhub:player raidhub:admin"
+        const admin = await resolverWithAuthService().resolve(
+            bearer(await mint({ claims: { scope, role: "ADMIN" } }))
+        )
+        expect(admin?.isAdmin).toBe(true)
+        expect(admin?.scopes).toContain("admin:*")
+
+        const user = await resolverWithAuthService().resolve(
+            bearer(await mint({ claims: { scope, role: "USER" } }))
+        )
+        expect(user?.isAdmin).toBe(false)
+        expect(user?.scopes).not.toContain("admin:*")
+    })
+
     test("tokens are ignored entirely while the auth service is not configured", async () => {
         expect(await new AuthTokenResolver(null).resolve(bearer(await mint()))).toBeUndefined()
     })
