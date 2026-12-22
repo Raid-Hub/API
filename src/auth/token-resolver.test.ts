@@ -81,6 +81,22 @@ describe("auth service tokens", () => {
         expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
     })
 
+    test("a token without an exp claim is refused so a token can never be valid forever", async () => {
+        const token = await new SignJWT({
+            scope: "raidhub:read",
+            role: "USER",
+            bungieMembershipIds: ["1001"],
+            destinyMembershipIds: []
+        })
+            .setProtectedHeader({ alg: "ES256", typ: "at+jwt", kid: KID })
+            .setSubject("prf_0b9a3f6e-6c1e-4b0e-9d54-2f0b1f0f6a11")
+            .setIssuer(ISSUER)
+            .setAudience(AUDIENCE)
+            .setIssuedAt()
+            .sign(signingKey)
+        expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
+    })
+
     test("a token for another audience is refused so the MCP server's token cannot call the API", async () => {
         const token = await mint({ audience: "https://mcp.raidhub.io" })
         expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()

@@ -92,6 +92,7 @@ export class AuthServiceTokenVerifier {
                 audience: this.audience,
                 algorithms: ["ES256"],
                 typ: ACCESS_TOKEN_TYPE,
+                requiredClaims: ["exp"],
                 clockTolerance: 5
             })
             payload = verified.payload
