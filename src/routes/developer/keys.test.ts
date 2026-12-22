@@ -9,16 +9,17 @@ import { createDeveloperKeyRoute, listDeveloperKeysRoute, revokeDeveloperKeyRout
 const owner = "4611686019000000901"
 const otherOwner = "4611686019000000902"
 
-const profileOf = (bungieMembershipId: string) => testAuthService.profileIdFor(bungieMembershipId)
-
 const as = (bungieMembershipId: string) => ({
     authorization: `Bearer ${testAuthService.token({ isAdmin: false, bungieMembershipId, destinyMembershipIds: [] })}`
 })
 
 afterAll(async () => {
-    await pgAdmin.queryRow("DELETE FROM api_access.consumer WHERE owner_profile_id IN ($1, $2)", {
-        params: [profileOf(owner), profileOf(otherOwner)]
-    })
+    await pgAdmin.queryRow(
+        "DELETE FROM api_access.consumer WHERE owner_membership_id IN ($1::bigint, $2::bigint)",
+        {
+            params: [owner, otherOwner]
+        }
+    )
 })
 
 describe("developer keys without a token", () => {
@@ -71,9 +72,12 @@ describe("developer keys", () => {
     })
 
     test("concurrent creates cannot race past the limit", async () => {
-        await pgAdmin.queryRow("DELETE FROM api_access.consumer WHERE owner_profile_id = $1", {
-            params: [profileOf(otherOwner)]
-        })
+        await pgAdmin.queryRow(
+            "DELETE FROM api_access.consumer WHERE owner_membership_id = $1::bigint",
+            {
+                params: [otherOwner]
+            }
+        )
 
         const results = await Promise.all(
             Array.from({ length: 6 }, (_, i) =>
@@ -107,8 +111,8 @@ describe("developer keys", () => {
 
     test("all of a user's keys belong to one consumer, so they share a quota", async () => {
         const consumers = await pgReader.queryRow<{ count: number }>(
-            `SELECT COUNT(*)::int AS count FROM api_access.consumer WHERE owner_profile_id = $1`,
-            { params: [profileOf(owner)] }
+            `SELECT COUNT(*)::int AS count FROM api_access.consumer WHERE owner_membership_id = $1::bigint`,
+            { params: [owner] }
         )
 
         expect(consumers!.count).toBe(1)
@@ -116,8 +120,8 @@ describe("developer keys", () => {
 
     test("a suspended user cannot mint a new key to get around the suspension", async () => {
         await pgAdmin.queryRow(
-            "UPDATE api_access.consumer SET status = 'suspended' WHERE owner_profile_id = $1",
-            { params: [profileOf(owner)] }
+            "UPDATE api_access.consumer SET status = 'suspended' WHERE owner_membership_id = $1::bigint",
+            { params: [owner] }
         )
 
         const result = await createDeveloperKeyRoute.$mock({
