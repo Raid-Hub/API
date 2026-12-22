@@ -25,3 +25,4 @@ test.js
 coverage/*
 
 __ignore__
+.stack/

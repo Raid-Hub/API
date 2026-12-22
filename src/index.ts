@@ -11,6 +11,7 @@ import { servePrometheus } from "./integrations/prometheus/server"
 import { Logger } from "./lib/utils/logging"
 import { errorHandler } from "./middleware/error-handler"
 import { clientLimiter, rateLimit } from "./middleware/rate-limit"
+import { varyOrigin } from "./middleware/vary-origin"
 import { router } from "./routes"
 
 const logger = new Logger("API_INITIALIZER")
@@ -50,6 +51,7 @@ app.options("*", (req, res) => {
 
 // parse incoming request body with json, apply the router, handle any uncaught errors
 app.use(
+    varyOrigin,
     verifyApiKey,
     rateLimit(clientLimiter, "requestsPerMinute"),
     attachUserAuth,
