@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 
-import { generateJWT } from "@/auth/jwt"
+import { testAuthService } from "@/lib/test-fakes/auth-service"
 import { getFixturePool } from "@/lib/test-fixture-db"
 import { expectErr, expectOk } from "@/lib/test-utils"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
@@ -134,14 +134,11 @@ describe("instances 200", () => {
         },
         expectAtLeastOneRow = false
     ) => {
-        const token = generateJWT(
-            {
-                isAdmin: false,
-                bungieMembershipId: "123",
-                destinyMembershipIds: [instancesPublicMembershipId]
-            },
-            600
-        )
+        const token = testAuthService.token({
+            isAdmin: false,
+            bungieMembershipId: "123",
+            destinyMembershipIds: [instancesPublicMembershipId]
+        })
 
         const result = await playerInstancesRoute.$mock({
             params: { membershipId: instancesPublicMembershipId },

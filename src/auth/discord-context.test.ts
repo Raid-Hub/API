@@ -4,7 +4,7 @@ import type { AuthContext } from "./auth-context"
 import { attachDiscordContext } from "./discord-context"
 
 describe("attachDiscordContext", () => {
-    test("ignores non-Discord authorization headers provided as arrays", () => {
+    test("ignores authorization headers provided as arrays", () => {
         let nextCalled = false
         const req = {
             headers: {
@@ -19,37 +19,6 @@ describe("attachDiscordContext", () => {
 
         expect(nextCalled).toBe(true)
         expect((req as { discord?: unknown }).discord).toBeUndefined()
-    })
-
-    test("returns InvalidDiscordAuthError for invalid Discord token in header array", () => {
-        let statusCode: number | undefined
-        let payload: unknown
-        const req = {
-            headers: {
-                authorization: ["Discord invalid-token"]
-            }
-        } as unknown as Parameters<typeof attachDiscordContext>[0]
-        const res = {
-            status: (code: number) => {
-                statusCode = code
-                return {
-                    json: (body: unknown) => {
-                        payload = body
-                    }
-                }
-            }
-        } as Parameters<typeof attachDiscordContext>[1]
-
-        attachDiscordContext(req, res, () => {})
-
-        expect(statusCode).toBe(401)
-        expect(payload).toMatchObject({
-            success: false,
-            code: "InvalidDiscordAuthError",
-            error: {
-                message: "Invalid Discord context token"
-            }
-        })
     })
 })
 

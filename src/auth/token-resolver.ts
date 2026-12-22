@@ -1,16 +1,11 @@
 import type { IncomingHttpHeaders } from "http"
 import { decodeProtectedHeader } from "jose"
-import jwt from "jsonwebtoken"
-import type { AuthContext, AuthScope } from "./auth-context"
+import type { AuthContext } from "./auth-context"
 import { ACCESS_TOKEN_TYPE, AuthServiceTokenVerifier } from "./auth-service-verifier"
-import { zJWTAuthFormat } from "./jwt"
 
 const BEARER_AUTH_SCHEME = "Bearer"
 
-/**
- * Turns an Authorization header into the caller's AuthContext. Tokens typed at+jwt are checked
- * against the auth service's keys; every other bearer token is the legacy shared-secret JWT.
- */
+/** Turns an Authorization header into the caller's AuthContext from an auth-service access token. */
 export class AuthTokenResolver {
     constructor(private readonly serviceVerifier: AuthServiceTokenVerifier | null) {}
 
@@ -22,13 +17,10 @@ export class AuthTokenResolver {
         const token = AuthTokenResolver.bearerToken(headers)
         if (!token) return undefined
 
-        if (AuthTokenResolver.isServiceToken(token)) {
-            if (!this.serviceVerifier) return undefined
-            const result = await this.serviceVerifier.verify(token)
-            return result.ok ? result.auth : undefined
-        }
+        if (!this.serviceVerifier || !AuthTokenResolver.isServiceToken(token)) return undefined
 
-        return AuthTokenResolver.legacyContext(token)
+        const result = await this.serviceVerifier.verify(token)
+        return result.ok ? result.auth : undefined
     }
 
     private static bearerToken(headers: IncomingHttpHeaders): string | null {
@@ -45,23 +37,6 @@ export class AuthTokenResolver {
             return decodeProtectedHeader(token).typ?.toLowerCase() === ACCESS_TOKEN_TYPE
         } catch {
             return false
-        }
-    }
-
-    private static legacyContext(token: string): AuthContext | undefined {
-        try {
-            const claims = zJWTAuthFormat.parse(jwt.verify(token, process.env.JWT_SECRET))
-            const scopes: AuthScope[] = ["public:read", "player:private"]
-            if (claims.isAdmin) scopes.push("admin:*")
-            return {
-                isAdmin: claims.isAdmin,
-                bungieMembershipId: claims.bungieMembershipId,
-                bungieMembershipIds: [claims.bungieMembershipId],
-                destinyMembershipIds: claims.destinyMembershipIds,
-                scopes
-            }
-        } catch {
-            return undefined
         }
     }
 }

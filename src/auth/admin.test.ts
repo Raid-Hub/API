@@ -1,11 +1,9 @@
+import { testAuthService } from "@/lib/test-fakes/auth-service"
 import { describe, expect, test } from "bun:test"
 import express from "express"
 import request from "supertest"
 import { adminProtected } from "./admin"
-import { generateJWT } from "./jwt"
 import { attachUserAuth } from "./user-context"
-
-process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret"
 
 const app = express()
 
@@ -31,14 +29,11 @@ describe("admin protected", () => {
     })
 
     test("returns 200 when valid admin authorization provided", async () => {
-        const token = generateJWT(
-            {
-                isAdmin: true,
-                bungieMembershipId: "123",
-                destinyMembershipIds: []
-            },
-            600
-        )
+        const token = testAuthService.token({
+            isAdmin: true,
+            bungieMembershipId: "123",
+            destinyMembershipIds: []
+        })
 
         const res = await request(app)
             .get("/admin")
@@ -50,14 +45,11 @@ describe("admin protected", () => {
     })
 
     test("returns 403 when valid non-admin authorization provided", async () => {
-        const token = generateJWT(
-            {
-                isAdmin: false,
-                bungieMembershipId: "123",
-                destinyMembershipIds: []
-            },
-            600
-        )
+        const token = testAuthService.token({
+            isAdmin: false,
+            bungieMembershipId: "123",
+            destinyMembershipIds: []
+        })
 
         const res = await request(app)
             .get("/admin")

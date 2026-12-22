@@ -1,24 +1,19 @@
-import { generateJWT } from "@/auth/jwt"
+import { testAuthService } from "@/lib/test-fakes/auth-service"
 import { describe, expect, test } from "bun:test"
 import express from "express"
 import request from "supertest"
 import { adminRouter } from "./index"
-
-process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret"
 
 const app = express()
 app.use(express.json())
 app.use("/admin", adminRouter.mountable)
 
 const nonAdminToken = () =>
-    generateJWT(
-        {
-            isAdmin: false,
-            bungieMembershipId: "123",
-            destinyMembershipIds: []
-        },
-        600
-    )
+    testAuthService.token({
+        isAdmin: false,
+        bungieMembershipId: "123",
+        destinyMembershipIds: []
+    })
 
 function requestRoute(method: keyof ReturnType<typeof request>, path: string, body?: object) {
     switch (method) {

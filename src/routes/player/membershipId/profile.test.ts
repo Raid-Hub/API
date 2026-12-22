@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, test } from "bun:test"
 
-import { generateJWT } from "@/auth/jwt"
+import { testAuthService } from "@/lib/test-fakes/auth-service"
 import { getFixturePool } from "@/lib/test-fixture-db"
 import { expectErr, expectOk } from "@/lib/test-utils"
 
@@ -87,14 +87,11 @@ describe("player profile 403", () => {
 })
 
 describe("player profile authorized", () => {
-    const token = generateJWT(
-        {
-            isAdmin: false,
-            bungieMembershipId: "123",
-            destinyMembershipIds: [privateMembershipId]
-        },
-        600
-    )
+    const token = testAuthService.token({
+        isAdmin: false,
+        bungieMembershipId: "123",
+        destinyMembershipIds: [privateMembershipId]
+    })
 
     test("returns profile for authorized private profile", async () => {
         const result = await playerProfileRoute.$mock({

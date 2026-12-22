@@ -1,5 +1,5 @@
 import type { AuthContext } from "@/auth/auth-context"
-import type { DiscordInvocationContext } from "@/integrations/discord/context-jwt"
+import type { DiscordInvocationContext } from "@/integrations/discord/context-header"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { RouteConfig } from "@asteasolutions/zod-to-openapi"
 import { Router } from "express"

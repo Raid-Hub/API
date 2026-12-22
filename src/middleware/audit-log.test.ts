@@ -1,25 +1,20 @@
 import { adminProtected } from "@/auth/admin"
-import { generateJWT } from "@/auth/jwt"
 import { attachUserAuth } from "@/auth/user-context"
 import * as auditLog from "@/lib/audit/audit-log"
+import { testAuthService } from "@/lib/test-fakes/auth-service"
 import { describe, expect, spyOn, test } from "bun:test"
 import express from "express"
 import request from "supertest"
 
 import { auditRoute } from "./audit-log"
 
-process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret"
-
 describe("auditRoute middleware", () => {
     const adminToken = () =>
-        generateJWT(
-            {
-                isAdmin: true,
-                bungieMembershipId: "4611686018555780000",
-                destinyMembershipIds: []
-            },
-            600
-        )
+        testAuthService.token({
+            isAdmin: true,
+            bungieMembershipId: "4611686018555780000",
+            destinyMembershipIds: []
+        })
 
     const buildAuthedApp = (
         path: string,

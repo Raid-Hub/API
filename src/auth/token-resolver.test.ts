@@ -3,14 +3,12 @@ import type { JWK } from "jose"
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from "jose"
 import { adminProtected } from "./admin"
 import { AuthServiceTokenVerifier } from "./auth-service-verifier"
-import { generateJWT } from "./jwt"
 import { canAccessProtectedResource } from "./protected-resource"
 import { AuthTokenResolver } from "./token-resolver"
 
 const ISSUER = "https://auth.raidhub.io"
 const AUDIENCE = "https://api.raidhub.io"
 const KID = "key-1"
-const LEGACY_ACCOUNT = "4611686018400000009"
 
 type Key = Awaited<ReturnType<typeof generateKeyPair>>["privateKey"]
 
@@ -221,26 +219,5 @@ describe("configuration", () => {
         expect(() =>
             AuthServiceTokenVerifier.fromEnv({ AUTH_JWKS_URL: `${ISSUER}/.well-known/jwks.json` })
         ).toThrow()
-    })
-})
-
-describe("legacy tokens alongside the auth service", () => {
-    test("a shared-secret user token still resolves", async () => {
-        const token = generateJWT(
-            { isAdmin: false, bungieMembershipId: "77", destinyMembershipIds: [LEGACY_ACCOUNT] },
-            600
-        )
-        const auth = await resolverWithAuthService().resolve(bearer(token))
-
-        expect(auth).toMatchObject({ isAdmin: false, bungieMembershipId: "77" })
-        expect(await canAccessProtectedResource(LEGACY_ACCOUNT, auth)).toBe(true)
-    })
-
-    test("a shared-secret admin token still resolves when the auth service is off", async () => {
-        const token = generateJWT(
-            { isAdmin: true, bungieMembershipId: "78", destinyMembershipIds: [] },
-            600
-        )
-        expect((await new AuthTokenResolver(null).resolve(bearer(token)))?.isAdmin).toBe(true)
     })
 })

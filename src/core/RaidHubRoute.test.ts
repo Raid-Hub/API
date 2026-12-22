@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
 
 import { adminProtected } from "@/auth/admin"
-import { generateJWT } from "@/auth/jwt"
 import { attachUserAuth } from "@/auth/user-context"
 import * as auditLog from "@/lib/audit/audit-log"
+import { testAuthService } from "@/lib/test-fakes/auth-service"
 import { errorHandler } from "@/middleware/error-handler"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { zBigIntString, zDigitString } from "@/schema/input"
@@ -306,14 +306,11 @@ describe("raidhub route audit logging", () => {
             auditApp.use(adminProtected)
             auditApp.use("/audit-test", auditRoute.mountable)
 
-            const token = generateJWT(
-                {
-                    isAdmin: true,
-                    bungieMembershipId: "4611686018555780000",
-                    destinyMembershipIds: []
-                },
-                600
-            )
+            const token = testAuthService.token({
+                isAdmin: true,
+                bungieMembershipId: "4611686018555780000",
+                destinyMembershipIds: []
+            })
 
             const res = await request(auditApp)
                 .post("/audit-test")
@@ -351,14 +348,11 @@ describe("raidhub route audit logging", () => {
             auditApp.use(adminProtected)
             auditApp.use("/audit-copy", route.deprecatedCopy().mountable)
 
-            const token = generateJWT(
-                {
-                    isAdmin: true,
-                    bungieMembershipId: "4611686018555780000",
-                    destinyMembershipIds: []
-                },
-                600
-            )
+            const token = testAuthService.token({
+                isAdmin: true,
+                bungieMembershipId: "4611686018555780000",
+                destinyMembershipIds: []
+            })
 
             await request(auditApp)
                 .put("/audit-copy")

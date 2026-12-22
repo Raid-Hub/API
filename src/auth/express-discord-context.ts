@@ -1,4 +1,4 @@
-import type { DiscordInvocationContext } from "@/integrations/discord/context-jwt"
+import type { DiscordInvocationContext } from "@/integrations/discord/context-header"
 
 declare global {
     namespace Express {
