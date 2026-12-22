@@ -8,6 +8,7 @@ import {
     DeveloperKeysService,
     MAX_ACTIVE_KEYS_PER_OWNER
 } from "@/services/api-access/developer-keys"
+import { KeyOwners } from "@/services/api-access/key-owner"
 import { z } from "zod"
 
 const service = new DeveloperKeysService()
@@ -36,12 +37,13 @@ export const listDeveloperKeysRoute = new RaidHubRoute({
         errors: [forbidden]
     },
     async handler(req) {
-        if (!req.auth?.bungieMembershipId) {
+        const owner = KeyOwners.fromAuth(req.auth)
+        if (!owner) {
             return RaidHubRoute.fail(ErrorCode.InsufficientPermissionsError, {
                 message: "Forbidden" as const
             })
         }
-        return RaidHubRoute.ok({ keys: await service.list(req.auth.bungieMembershipId) })
+        return RaidHubRoute.ok({ keys: await service.list(owner) })
     }
 })
 
@@ -64,12 +66,13 @@ export const createDeveloperKeyRoute = new RaidHubRoute({
         ] as const
     },
     async handler(req) {
-        if (!req.auth?.bungieMembershipId) {
+        const owner = KeyOwners.fromAuth(req.auth)
+        if (!owner) {
             return RaidHubRoute.fail(ErrorCode.InsufficientPermissionsError, {
                 message: "Forbidden" as const
             })
         }
-        const result = await service.issue(req.auth.bungieMembershipId, req.body.name)
+        const result = await service.issue(owner, req.body.name)
         if (result.outcome === "suspended") {
             return RaidHubRoute.fail(ErrorCode.InsufficientPermissionsError, {
                 message: "Forbidden" as const
@@ -102,12 +105,13 @@ export const revokeDeveloperKeyRoute = new RaidHubRoute({
         ] as const
     },
     async handler(req) {
-        if (!req.auth?.bungieMembershipId) {
+        const owner = KeyOwners.fromAuth(req.auth)
+        if (!owner) {
             return RaidHubRoute.fail(ErrorCode.InsufficientPermissionsError, {
                 message: "Forbidden" as const
             })
         }
-        return (await service.revoke(req.auth.bungieMembershipId, req.params.keyId))
+        return (await service.revoke(owner, req.params.keyId))
             ? RaidHubRoute.ok({ revoked: true as const })
             : RaidHubRoute.fail(ErrorCode.ApiKeyNotFoundError, { keyId: req.params.keyId })
     }

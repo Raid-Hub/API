@@ -133,6 +133,7 @@ export class AuthServiceTokenVerifier {
         return {
             isAdmin,
             bungieMembershipId: claims.bungieMembershipIds[0],
+            bungieMembershipIds: claims.bungieMembershipIds,
             destinyMembershipIds: claims.destinyMembershipIds,
             profileId: claims.sub,
             scopes
