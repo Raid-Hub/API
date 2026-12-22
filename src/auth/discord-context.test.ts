@@ -67,7 +67,7 @@ describe("attachDiscordContext with the context header", () => {
         isAdmin: false,
         bungieMembershipIds: [],
         destinyMembershipIds: [],
-        clientId: "client_bot",
+        clientId: "rhk_bot",
         scopes: ["bot:discord"]
     }
 
