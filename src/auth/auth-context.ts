@@ -5,8 +5,10 @@ export type AuthScope = (typeof AUTH_SCOPES)[number]
 /** Who is calling, as resolved from a verified bearer token. */
 export type AuthContext = {
     isAdmin: boolean
-    /** Absent for callers that are not a person with a linked Bungie account. */
+    /** The first linked Bungie account; absent for callers with none. */
     bungieMembershipId?: string
+    /** Every Bungie account the caller proved control of. */
+    bungieMembershipIds: string[]
     destinyMembershipIds: string[]
     /** Present only for tokens issued by the auth service. */
     profileId?: string
