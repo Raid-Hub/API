@@ -91,7 +91,7 @@ beforeAll(async () => {
     await fixtureDb.query(
         `INSERT INTO flagging.blacklist_instance (
             instance_id, report_source, report_id, cheat_check_version, reason
-        ) VALUES ($1::bigint, 'Manual'::flagging."BlacklistReportSource", NULL, NULL, 'fixture blacklist')`,
+        ) VALUES ($1::bigint, 'Manual'::public."BlacklistReportSource", NULL, NULL, 'fixture blacklist')`,
         [standingInstanceId]
     )
 })

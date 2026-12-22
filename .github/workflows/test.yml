@@ -22,7 +22,7 @@ jobs:
             - uses: oven-sh/setup-bun@v1
             - uses: actions/setup-go@v5
               with:
-                  go-version: "1.24"
+                  go-version: "1.25"
 
             - name: Download code coverage report
               continue-on-error: true
@@ -64,12 +64,12 @@ jobs:
             - name: Dump services logs on failure
               if: failure()
               run: |
-                  docker compose -f RaidHub-Services/docker-compose.yml --env-file RaidHub-Services/.env ps
-                  docker compose -f RaidHub-Services/docker-compose.yml --env-file RaidHub-Services/.env logs --tail=200 postgres rabbitmq clickhouse
+                  docker compose -f .stack/infra/dev-stack/compose.yml ps
+                  docker compose -f .stack/infra/dev-stack/compose.yml logs --tail=200 postgres rabbitmq clickhouse
 
             - name: Tear down local services stack
               if: always()
-              run: docker compose -f RaidHub-Services/docker-compose.yml --env-file RaidHub-Services/.env down -v
+              run: docker compose -f .stack/infra/dev-stack/compose.yml down -v
 
             #  Compares two code coverage files and generates report as a comment
             - name: Generate Code Coverage report

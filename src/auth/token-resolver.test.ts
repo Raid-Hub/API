@@ -9,6 +9,7 @@ import { AuthTokenResolver } from "./token-resolver"
 const ISSUER = "https://auth.raidhub.io"
 const AUDIENCE = "https://api.raidhub.io"
 const KID = "key-1"
+const CLIENT_ID = "rhk_7c15e506-b62d-4c21-8b3a-521591bdf4bf"
 
 type Key = Awaited<ReturnType<typeof generateKeyPair>>["privateKey"]
 
@@ -81,6 +82,22 @@ describe("auth service tokens", () => {
         expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
     })
 
+    test("a token without an exp claim is refused so a token can never be valid forever", async () => {
+        const token = await new SignJWT({
+            scope: "raidhub:read",
+            role: "USER",
+            bungieMembershipIds: ["1001"],
+            destinyMembershipIds: []
+        })
+            .setProtectedHeader({ alg: "ES256", typ: "at+jwt", kid: KID })
+            .setSubject("prf_0b9a3f6e-6c1e-4b0e-9d54-2f0b1f0f6a11")
+            .setIssuer(ISSUER)
+            .setAudience(AUDIENCE)
+            .setIssuedAt()
+            .sign(signingKey)
+        expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
+    })
+
     test("a token for another audience is refused so the MCP server's token cannot call the API", async () => {
         const token = await mint({ audience: "https://mcp.raidhub.io" })
         expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
@@ -137,9 +154,10 @@ describe("auth service tokens", () => {
 describe("client-credential tokens", () => {
     const client = (scope: string, extra: Record<string, unknown> = {}) =>
         mint({
-            subject: "client_admin-tool",
+            subject: CLIENT_ID,
             claims: {
                 scope,
+                client_id: CLIENT_ID,
                 role: undefined,
                 bungieMembershipIds: undefined,
                 destinyMembershipIds: undefined,
@@ -150,7 +168,7 @@ describe("client-credential tokens", () => {
     test("a client with the admin scope is an administrator without a role or a person", async () => {
         const auth = await resolverWithAuthService().resolve(bearer(await client("raidhub:admin")))
 
-        expect(auth).toMatchObject({ isAdmin: true, clientId: "client_admin-tool" })
+        expect(auth).toMatchObject({ isAdmin: true, clientId: CLIENT_ID })
         expect(auth?.profileId).toBeUndefined()
         expect(auth?.scopes).toContain("admin:*")
     })
@@ -179,6 +197,35 @@ describe("client-credential tokens", () => {
         })
         const auth = await resolverWithAuthService().resolve(bearer(token))
         expect(await canAccessProtectedResource("4611686018400000001", auth)).toBe(false)
+    })
+
+    test("a client token with the bot scope is a Discord bot, so the bot can reach bot-only routes", async () => {
+        const auth = await resolverWithAuthService().resolve(
+            bearer(await client("raidhub:read raidhub:bot"))
+        )
+        expect(auth?.scopes).toContain("bot:discord")
+        expect(auth?.clientId).toBe(CLIENT_ID)
+    })
+
+    test("a subject with the old client_ prefix is refused, since the auth service issues rhk_ ids", async () => {
+        const token = await mint({
+            subject: "client_admin-tool",
+            claims: { scope: "raidhub:admin", role: undefined }
+        })
+        expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
+    })
+
+    test("a person's token cannot pass as a client by carrying an rhk_ subject", async () => {
+        const token = await mint({
+            subject: CLIENT_ID,
+            claims: { scope: "raidhub:admin", role: "ADMIN" }
+        })
+        expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
+    })
+
+    test("a client token whose client_id differs from its subject is refused", async () => {
+        const token = await client("raidhub:admin", { client_id: "rhk_other" })
+        expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
     })
 
     test("a person token cannot claim the bot scope", async () => {
