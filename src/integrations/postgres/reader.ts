@@ -1,15 +1,23 @@
 import { Pool } from "pg"
-import { createPool, executeQuery, QueryOptions } from "./shared"
+import {
+    createPool,
+    executeQuery,
+    PoolQueryExecutor,
+    PoolQueryOptions,
+    QueryOptions
+} from "./shared"
 
 export const readerMethods = (pool: Pool) => {
+    const executor = new PoolQueryExecutor(pool)
+
     return {
-        async queryRow<T>(sql: string, options: QueryOptions = {}): Promise<T | null> {
-            const rows = await executeQuery<T>(pool, sql, "query_row", options)
+        async queryRow<T>(sql: string, options: PoolQueryOptions = {}): Promise<T | null> {
+            const rows = await executor.execute<T>(sql, "query_row", options)
             return rows[0] || null
         },
 
-        async queryRows<T>(sql: string, options: QueryOptions = {}): Promise<T[]> {
-            return executeQuery<T>(pool, sql, "query_rows", options)
+        async queryRows<T>(sql: string, options: PoolQueryOptions = {}): Promise<T[]> {
+            return executor.execute<T>(sql, "query_rows", options)
         },
 
         async prepare(sql: string) {
