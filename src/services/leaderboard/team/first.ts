@@ -1,4 +1,5 @@
 import { pgReader } from "@/integrations/postgres"
+import { QueryBudgetMs } from "@/integrations/postgres/budgets"
 import { convertStringToBigInt, convertStringToDate } from "@/integrations/postgres/transformer"
 import { TeamLeaderboardEntry } from "@/schema/components/LeaderboardData"
 
@@ -46,6 +47,7 @@ export const getFirstTeamActivityVersionLeaderboard = async ({
         ORDER BY position ASC`,
         {
             params: [skip, take, activityId, versionId],
+            timeoutMillis: QueryBudgetMs.leaderboard,
             transformers: {
                 players: {
                     membershipId: convertStringToBigInt,
