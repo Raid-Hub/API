@@ -1,6 +1,7 @@
 import { pgReader } from "@/integrations/postgres"
 import { convertStringToBigInt, convertStringToDate } from "@/integrations/postgres/transformer"
 import { TeamLeaderboardEntry } from "@/schema/components/LeaderboardData"
+import { GauntletRaceEntry } from "@/schema/components/PlayerProfile"
 
 /** Insurrection Prime Revolutionary (version 134) — final pantheon community raid race. */
 export const PANTHEON_COMMUNITY_RACE_VERSION_ID = 134
@@ -47,6 +48,52 @@ const withPantheonRaceSource = async <T>(run: (source: string) => Promise<T>): P
             return await run(PANTHEON_RACE_LEGACY_MV)
         }
         throw error
+    }
+}
+
+export class PantheonCustomRaceEntryService {
+    constructor(private readonly reader: Pick<typeof pgReader, "queryRow"> = pgReader) {}
+
+    /** Best placement in the community race for a player, or null when they never completed a ranked run. */
+    async getEntryForPlayer(membershipId: bigint | string) {
+        try {
+            return await withPantheonRaceSource(source => {
+                if (source === PANTHEON_RACE_SNAPSHOT) {
+                    return this.reader.queryRow<GauntletRaceEntry>(
+                        `SELECT
+                            s.instance_id AS "instanceId",
+                            s.rank::int AS "rank",
+                            ${PANTHEON_COMMUNITY_RACE_VERSION_ID}::int AS "versionId"
+                        FROM pantheon_custom_race_snapshot s
+                        WHERE EXISTS (
+                            SELECT 1
+                            FROM instance_player ip
+                            WHERE ip.instance_id = s.instance_id
+                                AND ip.membership_id = $1::bigint
+                                AND ip.completed
+                        )
+                        ORDER BY s.position ASC
+                        LIMIT 1`,
+                        { params: [membershipId] }
+                    )
+                }
+
+                return this.reader.queryRow<GauntletRaceEntry>(
+                    `SELECT
+                        instance_id AS "instanceId",
+                        rank::int AS "rank",
+                        ${PANTHEON_COMMUNITY_RACE_VERSION_ID}::int AS "versionId"
+                    FROM team_pantheon_custom_race_leaderboard
+                    WHERE membership_ids @> $1::jsonb
+                    ORDER BY rank ASC
+                    LIMIT 1`,
+                    { params: [`${[membershipId]}`] }
+                )
+            })
+        } catch (error) {
+            if (isMissingRelation(error)) return null
+            throw error
+        }
     }
 }
 
