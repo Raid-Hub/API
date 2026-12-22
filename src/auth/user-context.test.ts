@@ -10,28 +10,28 @@ describe("authFromHeaders", () => {
         process.env.JWT_SECRET = origSecret
     })
 
-    test("returns undefined when Authorization is missing", () => {
-        expect(authFromHeaders({})).toBeUndefined()
+    test("returns undefined when Authorization is missing", async () => {
+        expect(await authFromHeaders({})).toBeUndefined()
     })
 
-    test("returns undefined for non-Bearer scheme", () => {
+    test("returns undefined for non-Bearer scheme", async () => {
         expect(
-            authFromHeaders({
+            await authFromHeaders({
                 authorization: "Basic abc"
             })
         ).toBeUndefined()
     })
 
-    test("returns undefined for invalid JWT", () => {
+    test("returns undefined for invalid JWT", async () => {
         process.env.JWT_SECRET = "test-secret"
         expect(
-            authFromHeaders({
+            await authFromHeaders({
                 authorization: "Bearer not-a-jwt"
             })
         ).toBeUndefined()
     })
 
-    test("parses Bearer JWT into auth context", () => {
+    test("parses Bearer JWT into auth context", async () => {
         process.env.JWT_SECRET = "test-secret"
         const token = generateJWT(
             {
@@ -41,17 +41,17 @@ describe("authFromHeaders", () => {
             },
             600
         )
-        const auth = authFromHeaders({
+        const auth = await authFromHeaders({
             authorization: `Bearer ${token}`
         })
-        expect(auth).toEqual({
+        expect(auth).toMatchObject({
             isAdmin: true,
             bungieMembershipId: "999",
             destinyMembershipIds: ["1", "2"]
         })
     })
 
-    test("uses first header value when authorization is an array", () => {
+    test("uses first header value when authorization is an array", async () => {
         process.env.JWT_SECRET = "test-secret"
         const token = generateJWT(
             {
@@ -61,7 +61,7 @@ describe("authFromHeaders", () => {
             },
             600
         )
-        const auth = authFromHeaders({
+        const auth = await authFromHeaders({
             authorization: [`Bearer ${token}`, "ignored"]
         } as unknown as Parameters<typeof authFromHeaders>[0])
         expect(auth?.bungieMembershipId).toBe("1")

@@ -8,6 +8,9 @@ declare module "bun" {
         ADMIN_CLIENT_SECRET: string
         CLIENT_SECRET: string
         JWT_SECRET: string
+        AUTH_JWKS_URL?: string
+        AUTH_ISSUER?: string
+        AUTH_AUDIENCE?: string
         POSTGRES_USER: string
         POSTGRES_PASSWORD: string
         POSTGRES_HOST?: string
