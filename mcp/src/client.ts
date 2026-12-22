@@ -11,7 +11,8 @@ export class RaidHubApiError extends Error {
 
 export class RaidHubClient {
     constructor(
-        private readonly apiKey: string,
+        /** Absent for callers authenticated by token, which are not yet forwarded to the API. */
+        private readonly apiKey: string | undefined,
         private readonly baseUrl = "https://api.raidhub.io",
         private readonly fetchImpl: typeof fetch = fetch,
         private readonly timeoutMs = 10_000
@@ -24,7 +25,10 @@ export class RaidHubClient {
         }
 
         const res = await this.fetchImpl(url, {
-            headers: { "x-api-key": this.apiKey, accept: "application/json" },
+            headers: {
+                ...(this.apiKey ? { "x-api-key": this.apiKey } : {}),
+                accept: "application/json"
+            },
             signal: AbortSignal.timeout(this.timeoutMs)
         })
         const body = (await res.json().catch(() => null)) as {
