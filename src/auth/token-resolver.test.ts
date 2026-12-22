@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test"
 import type { JWK } from "jose"
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from "jose"
+import { adminProtected } from "./admin"
 import { AuthServiceTokenVerifier } from "./auth-service-verifier"
 import { generateJWT } from "./jwt"
 import { canAccessProtectedResource } from "./protected-resource"
@@ -9,6 +10,7 @@ import { AuthTokenResolver } from "./token-resolver"
 const ISSUER = "https://auth.raidhub.io"
 const AUDIENCE = "https://api.raidhub.io"
 const KID = "key-1"
+const CLIENT_ID = "rhk_7c15e506-b62d-4c21-8b3a-521591bdf4bf"
 const LEGACY_ACCOUNT = "4611686018400000009"
 
 type Key = Awaited<ReturnType<typeof generateKeyPair>>["privateKey"]
@@ -31,6 +33,7 @@ type TokenOptions = {
     issuer?: string
     audience?: string
     expiresIn?: string | number
+    subject?: string
     claims?: Record<string, unknown>
 }
 
@@ -44,7 +47,7 @@ const mint = (options: TokenOptions = {}) => {
         ...options.claims
     })
         .setProtectedHeader({ alg: "ES256", typ: options.typ ?? "at+jwt", ...(kid ? { kid } : {}) })
-        .setSubject("prf_0b9a3f6e-6c1e-4b0e-9d54-2f0b1f0f6a11")
+        .setSubject(options.subject ?? "prf_0b9a3f6e-6c1e-4b0e-9d54-2f0b1f0f6a11")
         .setIssuer(options.issuer ?? ISSUER)
         .setAudience(options.audience ?? AUDIENCE)
         .setIssuedAt()
@@ -147,6 +150,95 @@ describe("auth service tokens", () => {
 
     test("tokens are ignored entirely while the auth service is not configured", async () => {
         expect(await new AuthTokenResolver(null).resolve(bearer(await mint()))).toBeUndefined()
+    })
+})
+
+describe("client-credential tokens", () => {
+    const client = (scope: string, extra: Record<string, unknown> = {}) =>
+        mint({
+            subject: CLIENT_ID,
+            claims: {
+                scope,
+                client_id: CLIENT_ID,
+                role: undefined,
+                bungieMembershipIds: undefined,
+                destinyMembershipIds: undefined,
+                ...extra
+            }
+        })
+
+    test("a client with the admin scope is an administrator without a role or a person", async () => {
+        const auth = await resolverWithAuthService().resolve(bearer(await client("raidhub:admin")))
+
+        expect(auth).toMatchObject({ isAdmin: true, clientId: CLIENT_ID })
+        expect(auth?.profileId).toBeUndefined()
+        expect(auth?.scopes).toContain("admin:*")
+    })
+
+    test("an admin client passes the admin route guard", async () => {
+        const auth = await resolverWithAuthService().resolve(bearer(await client("raidhub:admin")))
+        let allowed = false
+        adminProtected(
+            { auth } as unknown as Parameters<typeof adminProtected>[0],
+            {} as Parameters<typeof adminProtected>[1],
+            () => {
+                allowed = true
+            }
+        )
+        expect(allowed).toBe(true)
+    })
+
+    test("a client without the admin scope is not an administrator", async () => {
+        const auth = await resolverWithAuthService().resolve(bearer(await client("raidhub:read")))
+        expect(auth?.isAdmin).toBe(false)
+    })
+
+    test("a client never opens private players, whatever accounts it claims", async () => {
+        const token = await client("raidhub:read raidhub:player", {
+            destinyMembershipIds: ["4611686018400000001"]
+        })
+        const auth = await resolverWithAuthService().resolve(bearer(token))
+        expect(await canAccessProtectedResource("4611686018400000001", auth)).toBe(false)
+    })
+
+    test("a client token with the bot scope is a Discord bot, so the bot can reach bot-only routes", async () => {
+        const auth = await resolverWithAuthService().resolve(
+            bearer(await client("raidhub:read raidhub:bot"))
+        )
+        expect(auth?.scopes).toContain("bot:discord")
+        expect(auth?.clientId).toBe(CLIENT_ID)
+    })
+
+    test("a subject with the old client_ prefix is refused, since the auth service issues rhk_ ids", async () => {
+        const token = await mint({
+            subject: "client_admin-tool",
+            claims: { scope: "raidhub:admin", role: undefined }
+        })
+        expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
+    })
+
+    test("a person's token cannot pass as a client by carrying an rhk_ subject", async () => {
+        const token = await mint({
+            subject: CLIENT_ID,
+            claims: { scope: "raidhub:admin", role: "ADMIN" }
+        })
+        expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
+    })
+
+    test("a client token whose client_id differs from its subject is refused", async () => {
+        const token = await client("raidhub:admin", { client_id: "rhk_other" })
+        expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
+    })
+
+    test("a person token cannot claim the bot scope", async () => {
+        const token = await mint({ claims: { scope: "raidhub:read raidhub:bot" } })
+        const auth = await resolverWithAuthService().resolve(bearer(token))
+        expect(auth?.scopes).not.toContain("bot:discord")
+    })
+
+    test("a subject that is neither a profile nor a client is refused", async () => {
+        const token = await mint({ subject: "user_123" })
+        expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
     })
 })
 

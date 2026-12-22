@@ -56,6 +56,7 @@ export class AuthTokenResolver {
             return {
                 isAdmin: claims.isAdmin,
                 bungieMembershipId: claims.bungieMembershipId,
+                bungieMembershipIds: [claims.bungieMembershipId],
                 destinyMembershipIds: claims.destinyMembershipIds,
                 scopes
             }

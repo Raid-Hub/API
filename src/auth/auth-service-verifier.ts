@@ -23,13 +23,28 @@ export type TokenVerification =
     | { ok: true; auth: AuthContext }
     | { ok: false; reason: TokenRejection }
 
-const zAccessTokenClaims = z.object({
+const zProfileClaims = z.object({
     sub: z.string().regex(/^prf_/),
     scope: z.string(),
     role: z.enum(["USER", "ADMIN"]),
     bungieMembershipIds: z.array(z.string()),
     destinyMembershipIds: z.array(z.string())
 })
+
+const zClientClaims = z
+    .object({
+        sub: z.string().regex(/^rhk_/),
+        client_id: z.string(),
+        scope: z.string(),
+        role: z.undefined(),
+        bungieMembershipIds: z.undefined(),
+        destinyMembershipIds: z.undefined()
+    })
+    .refine(claims => claims.client_id === claims.sub)
+
+const zAccessTokenClaims = z.union([zProfileClaims, zClientClaims])
+
+type AccessTokenClaims = z.infer<typeof zAccessTokenClaims>
 
 type VerifierOptions = {
     issuer: string
@@ -121,21 +136,40 @@ export class AuthServiceTokenVerifier {
         return "keys_unavailable"
     }
 
-    private static toContext(claims: z.infer<typeof zAccessTokenClaims>): AuthContext {
+    private static toContext(claims: AccessTokenClaims): AuthContext {
         const granted = new Set(claims.scope.split(" "))
+
+        if (claims.role !== undefined) {
+            const scopes: AuthScope[] = []
+            if (granted.has("raidhub:read")) scopes.push("public:read")
+            if (granted.has("raidhub:player")) scopes.push("player:private")
+
+            // The role claim must agree with the scope so a mis-scoped token cannot elevate a USER.
+            const isAdmin = granted.has("raidhub:admin") && claims.role === "ADMIN"
+            if (isAdmin) scopes.push("admin:*")
+
+            return {
+                isAdmin,
+                bungieMembershipId: claims.bungieMembershipIds[0],
+                bungieMembershipIds: claims.bungieMembershipIds,
+                destinyMembershipIds: claims.destinyMembershipIds,
+                profileId: claims.sub,
+                scopes
+            }
+        }
+
+        // A client acts for no person, so it never gets player:private; admin and bot access are
+        // granted by scope alone because a client has no role.
         const scopes: AuthScope[] = []
         if (granted.has("raidhub:read")) scopes.push("public:read")
-        if (granted.has("raidhub:player")) scopes.push("player:private")
-
-        // The role claim must agree with the scope so a mis-scoped token cannot elevate a USER.
-        const isAdmin = granted.has("raidhub:admin") && claims.role === "ADMIN"
-        if (isAdmin) scopes.push("admin:*")
+        if (granted.has("raidhub:admin")) scopes.push("admin:*")
+        if (granted.has("raidhub:bot")) scopes.push("bot:discord")
 
         return {
-            isAdmin,
-            bungieMembershipId: claims.bungieMembershipIds[0],
-            destinyMembershipIds: claims.destinyMembershipIds,
-            profileId: claims.sub,
+            isAdmin: granted.has("raidhub:admin"),
+            bungieMembershipIds: [],
+            destinyMembershipIds: [],
+            clientId: claims.sub,
             scopes
         }
     }

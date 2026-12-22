@@ -1,3 +1,4 @@
+import { DISCORD_CONTEXT_HEADER, DiscordContextHeader } from "@/integrations/discord/context-header"
 import { verifyDiscordInvocationContext } from "@/integrations/discord/context-jwt"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { InvalidDiscordAuthError } from "@/schema/errors/InvalidDiscordAuthError"
@@ -20,10 +21,29 @@ const extractDiscordContextToken = (authorizationHeader?: string) => {
     return token || null
 }
 
+const invalidContext = (): InvalidDiscordAuthError => ({
+    minted: new Date(),
+    success: false,
+    code: ErrorCode.InvalidDiscordAuthError,
+    error: { message: "Invalid Discord context token" }
+})
+
 export const attachDiscordContext: RequestHandler = (req, res, next) => {
     const token = extractDiscordContextToken(authorizationHeaderValue(req.headers))
     if (!token) {
+        const isBot = req.auth?.clientId !== undefined && req.auth.scopes.includes("bot:discord")
+        const raw = req.headers[DISCORD_CONTEXT_HEADER]
+        const stated = Array.isArray(raw) ? raw[0] : raw
+
         req.discord = undefined
+        if (isBot && stated !== undefined) {
+            try {
+                req.discord = DiscordContextHeader.decode(stated)
+            } catch {
+                res.status(401).json(invalidContext())
+                return
+            }
+        }
         next()
         return
     }
@@ -32,14 +52,6 @@ export const attachDiscordContext: RequestHandler = (req, res, next) => {
         req.discord = verifyDiscordInvocationContext(token)
         next()
     } catch {
-        const err: InvalidDiscordAuthError = {
-            minted: new Date(),
-            success: false,
-            code: ErrorCode.InvalidDiscordAuthError,
-            error: {
-                message: "Invalid Discord context token"
-            }
-        }
-        res.status(401).json(err)
+        res.status(401).json(invalidContext())
     }
 }
