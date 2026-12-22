@@ -154,3 +154,19 @@ describe("listing vanities", () => {
         expect(second.map(p => p.vanity)).toEqual(["charlie"])
     })
 })
+
+describe("primary accounts for several Bungie accounts", () => {
+    test("each person maps to their own primary and people without one are left out", async () => {
+        const { store, service } = setup()
+        store.seed({ destinyMembershipId: 1n, bungieMembershipId: 10n, isPrimary: true })
+        store.seed({ destinyMembershipId: 2n, bungieMembershipId: 10n })
+        store.seed({ destinyMembershipId: 3n, bungieMembershipId: 30n, isPrimary: true })
+        store.seed({ destinyMembershipId: 4n, bungieMembershipId: 40n })
+
+        const primaries = await service.primaryAccountsOf([10n, 30n, 40n])
+
+        expect(primaries.get(10n)?.destinyMembershipId).toBe(1n)
+        expect(primaries.get(30n)?.destinyMembershipId).toBe(3n)
+        expect(primaries.has(40n)).toBe(false)
+    })
+})

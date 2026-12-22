@@ -34,6 +34,15 @@ export class FakeProfileDirectoryStore implements ProfileDirectoryStore {
         )
     }
 
+    async findPrimaryOfBungieAccounts(bungieMembershipIds: bigint[]) {
+        return [...this.accounts.values()].filter(
+            a =>
+                a.isPrimary &&
+                a.bungieMembershipId !== null &&
+                bungieMembershipIds.includes(a.bungieMembershipId)
+        )
+    }
+
     async listWithVanity(offset: number, limit: number) {
         return [...this.accounts.values()]
             .filter(a => a.vanity !== null)

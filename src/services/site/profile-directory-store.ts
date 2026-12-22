@@ -14,6 +14,7 @@ export interface ProfileDirectoryStore {
     findByDestinyId(destinyMembershipId: bigint): Promise<DestinyAccount | null>
     findByVanity(vanity: string): Promise<DestinyAccount | null>
     findPrimaryOfBungieAccount(bungieMembershipId: bigint): Promise<DestinyAccount | null>
+    findPrimaryOfBungieAccounts(bungieMembershipIds: bigint[]): Promise<DestinyAccount[]>
     listWithVanity(offset: number, limit: number): Promise<DestinyAccount[]>
     /** Creates the account row if absent. A vanity another account holds is reported, not overwritten. */
     saveVanity(
@@ -54,6 +55,15 @@ export class PostgresProfileDirectoryStore implements ProfileDirectoryStore {
              ORDER BY destiny_membership_id
              LIMIT 1`,
             { params: [bungieMembershipId] }
+        )
+    }
+
+    findPrimaryOfBungieAccounts(bungieMembershipIds: bigint[]) {
+        return pgReader.queryRows<DestinyAccount>(
+            `SELECT DISTINCT ON (bungie_membership_id) ${COLUMNS} FROM site.destiny_account
+             WHERE bungie_membership_id = ANY($1::bigint[]) AND is_primary
+             ORDER BY bungie_membership_id, destiny_membership_id`,
+            { params: [bungieMembershipIds] }
         )
     }
 

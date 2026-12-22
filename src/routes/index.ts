@@ -7,9 +7,11 @@ import { instanceRoute } from "./instance"
 import { leaderboardRouter } from "./leaderboard"
 import { manifestRoute } from "./manifest"
 import { metricsRouter } from "./metrics"
+import { createMultiRoute, getMultiRoute, updateMultiRoute } from "./multi"
 import { pgcrRoute } from "./pgcr"
 import { playerRouter } from "./player"
 import { profileRouter } from "./profile"
+import { createReportRoute } from "./reports"
 import { statusRoute } from "./status"
 import { subscriptionsRouter } from "./subscriptions"
 
@@ -62,6 +64,18 @@ export const router = new RaidHubRouter({
         {
             path: "/admin",
             route: adminRouter
+        },
+        {
+            path: "/reports",
+            route: createReportRoute
+        },
+        {
+            path: "/multi",
+            route: createMultiRoute
+        },
+        {
+            path: "/multi/:multiId",
+            route: [getMultiRoute, updateMultiRoute]
         },
         {
             path: "/subscriptions",
