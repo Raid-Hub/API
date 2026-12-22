@@ -1,16 +1,20 @@
 import { Logger } from "@/lib/utils/logging"
-import { JWTAuthContext } from "./jwt"
+import type { AuthContext } from "./auth-context"
 
 const logger = new Logger("API_AUTH_SERVICE")
 
 export const canAccessProtectedResource = async (
     destinyMembershipId: string | bigint,
-    auth: JWTAuthContext | undefined
+    auth: AuthContext | undefined
 ) => {
     if (!auth) return false
 
     try {
-        return auth.isAdmin || auth.destinyMembershipIds.includes(String(destinyMembershipId))
+        return (
+            auth.isAdmin ||
+            (auth.scopes.includes("player:private") &&
+                auth.destinyMembershipIds.includes(String(destinyMembershipId)))
+        )
     } catch (err) {
         logger.warn(
             "JWT_VERIFICATION_FAILED",
