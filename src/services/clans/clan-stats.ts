@@ -58,16 +58,19 @@ export const getClanStats = async (
             FROM "member_stats"
         ),
         "clan_ranks" AS (
-            SELECT 
-                group_id,
-                weighted_contest_score,
-                RANK() OVER (ORDER BY clan_leaderboard."clears" DESC) AS "clears_rank",
-                RANK() OVER (ORDER BY clan_leaderboard."fresh_clears" DESC) AS "fresh_clears_rank",
-                RANK() OVER (ORDER BY clan_leaderboard."sherpas" DESC) AS "sherpas_rank",
-                RANK() OVER (ORDER BY clan_leaderboard."time_played_seconds" DESC) AS "time_played_seconds_rank",
-                RANK() OVER (ORDER BY clan_leaderboard."total_contest_score" DESC) AS "total_contest_score_rank",  
-                RANK() OVER (ORDER BY clan_leaderboard."weighted_contest_score" DESC) AS "weighted_contest_score_rank"
-            FROM clan_leaderboard
+            SELECT
+                c.group_id,
+                c.weighted_contest_score,
+                CASE WHEN c.clears IS NULL THEN 1 ELSE 1 + COUNT(*) FILTER (WHERE o.clears IS NULL OR o.clears > c.clears) END AS "clears_rank",
+                CASE WHEN c.fresh_clears IS NULL THEN 1 ELSE 1 + COUNT(*) FILTER (WHERE o.fresh_clears IS NULL OR o.fresh_clears > c.fresh_clears) END AS "fresh_clears_rank",
+                CASE WHEN c.sherpas IS NULL THEN 1 ELSE 1 + COUNT(*) FILTER (WHERE o.sherpas IS NULL OR o.sherpas > c.sherpas) END AS "sherpas_rank",
+                CASE WHEN c.time_played_seconds IS NULL THEN 1 ELSE 1 + COUNT(*) FILTER (WHERE o.time_played_seconds IS NULL OR o.time_played_seconds > c.time_played_seconds) END AS "time_played_seconds_rank",
+                CASE WHEN c.total_contest_score IS NULL THEN 1 ELSE 1 + COUNT(*) FILTER (WHERE o.total_contest_score IS NULL OR o.total_contest_score > c.total_contest_score) END AS "total_contest_score_rank",
+                CASE WHEN c.weighted_contest_score IS NULL THEN 1 ELSE 1 + COUNT(*) FILTER (WHERE o.weighted_contest_score IS NULL OR o.weighted_contest_score > c.weighted_contest_score) END AS "weighted_contest_score_rank"
+            FROM clan_leaderboard c
+            CROSS JOIN clan_leaderboard o
+            WHERE c.group_id = $2::bigint
+            GROUP BY c.group_id, c.clears, c.fresh_clears, c.sherpas, c.time_played_seconds, c.total_contest_score, c.weighted_contest_score
         )
         SELECT
             _member_stats."members",

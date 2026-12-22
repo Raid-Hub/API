@@ -7,6 +7,18 @@ export const httpRequestTimer = new Histogram({
     buckets: [0.1, 1, 5, 15, 50, 100, 200, 300, 400, 500, 1000, 2000, 5000, 10000]
 })
 
+export const httpErrorCounter = new Counter({
+    name: "incoming_api_errors_total",
+    help: "Failed API responses by route template and ErrorCode",
+    labelNames: ["path", "code"]
+})
+
+export const httpRateLimitedCounter = new Counter({
+    name: "incoming_api_rate_limited_total",
+    help: "Requests rejected with 429 by limiter name",
+    labelNames: ["limiter"]
+})
+
 export const httpRequestCountByRegion = new Counter({
     name: "incoming_api_requests_total",
     help: "Total number of HTTP requests by region (country code)",
@@ -40,4 +52,10 @@ export const postgresConnectionsGauge = new Gauge({
     name: "postgres_connections",
     labelNames: ["pool_name", "connection_state"],
     help: "Number of PostgreSQL connections in the pool and their states"
+})
+
+export const httpAuthTokenRejections = new Counter({
+    name: "incoming_api_auth_token_rejections_total",
+    help: "Auth-service access tokens refused, by reason",
+    labelNames: ["reason"]
 })

@@ -22,6 +22,53 @@ export type QueryOptions = {
     transformers?: TransformerTree
 }
 
+/** A query run straight from the pool may carry its own statement timeout budget. */
+export type PoolQueryOptions = QueryOptions & {
+    timeoutMillis?: number
+}
+
+export class QueryTimeoutError extends Error {
+    constructor(
+        readonly operation: string,
+        options: { cause: unknown }
+    ) {
+        super(`Query ${operation} exceeded its statement timeout`, options)
+        this.name = "QueryTimeoutError"
+    }
+}
+
+const QUERY_CANCELED = "57014"
+
+export class PoolQueryExecutor {
+    constructor(private readonly pool: Pool) {}
+
+    async execute<T>(sql: string, operation: string, options: PoolQueryOptions): Promise<T[]> {
+        const { timeoutMillis, ...queryOptions } = options
+        if (timeoutMillis === undefined) {
+            return executeQuery<T>(this.pool, sql, operation, queryOptions)
+        }
+
+        const client = await this.pool.connect()
+        let discard: Error | undefined
+        try {
+            await client.query("BEGIN")
+            await client.query(`SET LOCAL statement_timeout = ${Math.trunc(timeoutMillis)}`)
+            const rows = await executeQuery<T>(client, sql, operation, queryOptions)
+            await client.query("COMMIT")
+            return rows
+        } catch (error) {
+            const rolledBack = await client.query("ROLLBACK").then(
+                () => true,
+                () => false
+            )
+            if (!rolledBack) discard = error instanceof Error ? error : new Error(String(error))
+            throw error
+        } finally {
+            client.release(discard)
+        }
+    }
+}
+
 export async function executeQuery<T>(
     client: Pool | PoolClient,
     sql: string,
@@ -50,6 +97,9 @@ export async function executeQuery<T>(
             operation,
             sql: sql.substring(0, 200)
         })
+        if ((error as { code?: unknown })?.code === QUERY_CANCELED) {
+            throw new QueryTimeoutError(operation, { cause: error })
+        }
         throw error
     }
 }
@@ -65,6 +115,7 @@ export function createPool(config: {
     max?: number
     idleTimeoutMillis?: number
     connectionTimeoutMillis?: number
+    statementTimeoutMillis?: number
 }): Pool {
     const pool = new Pool({
         user: config.user,
@@ -76,6 +127,8 @@ export function createPool(config: {
         max: config.max ?? 10,
         idleTimeoutMillis: config.idleTimeoutMillis ?? 30000,
         connectionTimeoutMillis: config.connectionTimeoutMillis ?? 10000,
+        statement_timeout: config.statementTimeoutMillis,
+        idle_in_transaction_session_timeout: config.statementTimeoutMillis,
         allowExitOnIdle: false,
         options: `-c search_path=${TABLE_SCHEMAS.join(",")} -c timezone=UTC`
     })

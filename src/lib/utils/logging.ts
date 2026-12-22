@@ -118,7 +118,10 @@ export class Logger {
             level: level,
             tags: {
                 logger: this.name,
-                log_key: logKey
+                log_key: logKey,
+                // Per-event tags: a shared Sentry scope would leak these onto unrelated events.
+                ...(typeof fields.route === "string" ? { route: fields.route } : {}),
+                ...(typeof fields.error_code === "string" ? { error_code: fields.error_code } : {})
             },
             extra: fields
         })

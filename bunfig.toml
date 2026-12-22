@@ -1,5 +1,7 @@
 [test]
+root = "./src"
 coverageReporter  = ["text", "lcov"] 
 coverage = true
 coverageSkipTestFiles = true
 coverageDir = "coverage"
+preload = ["./src/lib/test-env.ts"]

@@ -4,10 +4,13 @@ import { playerProfileQueryTimer } from "@/integrations/prometheus/metrics"
 import { withHistogramTimer } from "@/integrations/prometheus/util"
 import { PlayerInfo } from "@/schema/components/PlayerInfo"
 import {
+    PantheonVersionFirstEntry,
     PlayerProfileActivityStats,
     PlayerProfileGlobalStats,
     WorldFirstEntry
 } from "@/schema/components/PlayerProfile"
+import { sqlIsDayOne } from "@/services/instance/is-day-one"
+import { PantheonCustomRaceEntryService } from "@/services/leaderboard/team/custom"
 
 export const getPlayer = async (membershipId: bigint | string) => {
     return await pgReader.queryRow<PlayerInfo>(
@@ -24,6 +27,28 @@ export const getPlayer = async (membershipId: bigint | string) => {
         FROM player
         WHERE membership_id = $1::bigint`,
         { params: [membershipId] }
+    )
+}
+
+export const getPlayers = async (membershipIds: readonly (bigint | string)[]) => {
+    if (!membershipIds.length) {
+        return []
+    }
+
+    return await pgReader.queryRows<PlayerInfo>(
+        `SELECT
+            membership_id AS "membershipId",
+            membership_type AS "membershipType",
+            icon_path AS "iconPath",
+            display_name AS "displayName",
+            bungie_global_display_name AS "bungieGlobalDisplayName",
+            bungie_global_display_name_code AS "bungieGlobalDisplayNameCode",
+            last_seen AS "lastSeen",
+            is_private AS "isPrivate",
+            cheat_level AS "cheatLevel"
+        FROM player
+        WHERE membership_id = ANY($1::bigint[])`,
+        { params: [membershipIds] }
     )
 }
 export const getPlayerActivityStats = async (membershipId: bigint | string) => {
@@ -56,9 +81,17 @@ export const getPlayerActivityStats = async (membershipId: bigint | string) => {
                             'season', fastest.season_id::int,
                             'duration', fastest.duration::int,
                             'platformType', fastest.platform_type,
-                            'isDayOne', date_completed < COALESCE(day_one_end, TIMESTAMP 'epoch'),
-                            'isContest', date_completed < COALESCE(contest_end, TIMESTAMP 'epoch'),
-                            'isWeekOne', date_completed < COALESCE(week_one_end, TIMESTAMP 'epoch'),
+                            'isDayOne', ${sqlIsDayOne("fastest")},
+                            'isContest', (
+                                CASE
+                                    WHEN fa_cact.activity_id IS NOT NULL THEN (
+                                        av.version_id = 32
+                                        AND fastest.date_completed < COALESCE(activity_definition.contest_end, TIMESTAMP 'epoch')
+                                    )
+                                    ELSE fastest.date_completed < COALESCE(activity_definition.contest_end, TIMESTAMP 'epoch')
+                                END
+                            ),
+                            'isWeekOne', fastest.date_completed < COALESCE(activity_definition.week_one_end, TIMESTAMP 'epoch'),
                             'isBlacklisted', bi.instance_id IS NOT NULL
                         )
                         ELSE NULL
@@ -69,6 +102,11 @@ export const getPlayerActivityStats = async (membershipId: bigint | string) => {
                 LEFT JOIN instance fastest ON player_stats.fastest_instance_id = fastest.instance_id
                 LEFT JOIN blacklist_instance bi ON player_stats.fastest_instance_id = bi.instance_id
                 LEFT JOIN activity_version av ON fastest.hash = av.hash
+                LEFT JOIN (
+                    SELECT DISTINCT av2.activity_id
+                    FROM activity_version av2
+                    WHERE av2.version_id = 32
+                ) fa_cact ON fa_cact.activity_id = activity_definition.id
                 ORDER BY activity_definition.id`,
                 {
                     params: [membershipId],
@@ -142,19 +180,74 @@ export const getWorldFirstEntries = async (membershipId: bigint | string) => {
                 `
                 SELECT DISTINCT ON (activity_definition.id)
                     activity_definition.id::int AS "activityId",
-                    rank::int,
-                    instance_id AS "instanceId",
-                    time_after_launch::int AS "timeAfterLaunch",
-                    (CASE WHEN instance_id IS NOT NULL THEN date_completed < COALESCE(day_one_end, TIMESTAMP 'epoch') ELSE false END) AS "isDayOne",
-                    (CASE WHEN instance_id IS NOT NULL THEN date_completed < COALESCE(contest_end, TIMESTAMP 'epoch') ELSE false END) AS "isContest",
-                    (CASE WHEN instance_id IS NOT NULL THEN date_completed < COALESCE(week_one_end, TIMESTAMP 'epoch') ELSE false END) AS "isWeekOne",
-                    COALESCE(is_challenge_mode, false) AS "isChallengeMode"
-                FROM world_first_contest_leaderboard
-                JOIN activity_definition ON world_first_contest_leaderboard.activity_id = activity_definition.id
-                WHERE membership_ids @> $1::jsonb
-                    AND rank <= 500
+                    wf.rank::int AS "rank",
+                    wf.instance_id AS "instanceId",
+                    wf.time_after_launch::int AS "timeAfterLaunch",
+                    (CASE WHEN wf.instance_id IS NOT NULL THEN wf.date_completed < COALESCE(activity_definition.day_one_end, TIMESTAMP 'epoch') ELSE false END) AS "isDayOne",
+                    (
+                        CASE
+                            WHEN wf.instance_id IS NULL THEN false
+                            WHEN wf_cact.activity_id IS NOT NULL THEN (
+                                av.version_id = 32
+                                AND i.date_completed < COALESCE(activity_definition.contest_end, TIMESTAMP 'epoch')
+                            )
+                            ELSE i.date_completed < COALESCE(activity_definition.contest_end, TIMESTAMP 'epoch')
+                        END
+                    ) AS "isContest",
+                    (CASE WHEN wf.instance_id IS NOT NULL THEN wf.date_completed < COALESCE(activity_definition.week_one_end, TIMESTAMP 'epoch') ELSE false END) AS "isWeekOne",
+                    COALESCE(wf.is_challenge_mode, false) AS "isChallengeMode"
+                FROM world_first_contest_leaderboard wf
+                JOIN activity_definition ON wf.activity_id = activity_definition.id
+                LEFT JOIN instance i ON i.instance_id = wf.instance_id
+                LEFT JOIN activity_version av ON av.hash = i.hash
+                LEFT JOIN (
+                    SELECT DISTINCT av2.activity_id
+                    FROM activity_version av2
+                    WHERE av2.version_id = 32
+                ) wf_cact ON wf_cact.activity_id = activity_definition.id
+                WHERE wf.membership_ids @> $1::jsonb
+                    AND wf.rank <= 500
                     AND activity_definition.is_raid = true
-                ORDER BY activity_definition.id ASC, rank ASC;`,
+                ORDER BY activity_definition.id ASC, wf.rank ASC;`,
+                { params: [`${[membershipId]}`] }
+            )
+    )
+}
+
+const pantheonCustomRaceEntries = new PantheonCustomRaceEntryService()
+
+export const getGauntletRaceEntry = async (membershipId: bigint | string) => {
+    return await withHistogramTimer(
+        playerProfileQueryTimer,
+        {
+            method: "getGauntletRaceEntry"
+        },
+        async () => {
+            return await pantheonCustomRaceEntries.getEntryForPlayer(membershipId)
+        }
+    )
+}
+
+export const getPantheonVersionFirstEntries = async (membershipId: bigint | string) => {
+    return await withHistogramTimer(
+        playerProfileQueryTimer,
+        {
+            method: "getPantheonVersionFirstEntries"
+        },
+        () =>
+            pgReader.queryRows<PantheonVersionFirstEntry>(
+                `SELECT DISTINCT ON (tavl.version_id)
+                    tavl.version_id::int AS "versionId",
+                    tavl.instance_id AS "instanceId",
+                    tavl.rank::int AS "rank",
+                    ${sqlIsDayOne("i")} AS "isDayOne"
+                FROM team_activity_version_leaderboard tavl
+                INNER JOIN instance i USING (instance_id)
+                INNER JOIN activity_version av ON av.hash = i.hash
+                INNER JOIN activity_definition ON activity_definition.id = av.activity_id
+                WHERE tavl.membership_ids @> $1::jsonb
+                    AND activity_definition.path = 'pantheon'
+                ORDER BY tavl.version_id ASC, tavl.rank ASC;`,
                 { params: [`${[membershipId]}`] }
             )
     )

@@ -6,4 +6,7 @@ export interface RaidHubLocals {
     // populated by duration-metrics
     _startTime: number
     _duration: number
+    _routePath: string
+    // populated by audit-log middleware
+    _auditResponseBody?: unknown
 }

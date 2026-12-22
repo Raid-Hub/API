@@ -8,46 +8,61 @@ type Primitive = string | number | bigint | boolean
 
 export class RabbitQueue<T extends Primitive | Record<string, unknown>> {
     readonly queueName: string
-    private channel: amqp.Channel | null = null
-    private channelPromise: Promise<amqp.Channel> | null = null
+    private channel: Promise<amqp.Channel> | null = null
     private conn: RabbitConnection
+    private readonly dedupeWindowMs: number
+    private recentlySent = new Map<string, number>()
+    private inFlight = new Set<string>()
 
-    constructor(args: { queueName: string; connection: RabbitConnection }) {
+    private static readonly MAX_TRACKED_KEYS = 50_000
+
+    constructor(args: {
+        queueName: string
+        connection: RabbitConnection
+        /** Skip sending a primitive value already sent to this queue within the window. */
+        dedupeWindowMs?: number
+    }) {
         this.queueName = args.queueName
         this.conn = args.connection
+        this.dedupeWindowMs = args.dedupeWindowMs ?? 0
     }
 
-    private async createChannel(): Promise<amqp.Channel> {
-        const ch = await this.conn.createChannel()
-        ch.on("close", () => this.handleChannelLoss("close"))
-        ch.on("error", err =>
-            this.handleChannelLoss(
-                "error",
-                err instanceof Error ? err : new Error(String(err))
-            )
-        )
-        await ch.assertQueue(this.queueName, { durable: true })
-        logger.info("RABBITMQ_QUEUE_READY", { queue: this.queueName })
-        this.channel = ch
-        return ch
+    private sentRecently(key: string): boolean {
+        if (this.dedupeWindowMs <= 0) return false
+        const sentAt = this.recentlySent.get(key)
+        return sentAt !== undefined && Date.now() - sentAt < this.dedupeWindowMs
     }
 
-    private handleChannelLoss(event: string, err?: Error): void {
-        logger.warn("RABBITMQ_CHANNEL_LOST", err ?? null, { queue: this.queueName, event })
-        this.channel = null
-        this.channelPromise = null
-    }
-
-    private async getChannel(): Promise<amqp.Channel> {
-        if (this.channel) {
-            return this.channel
+    /** Only called after a successful send, so a failed send never suppresses a retry. */
+    private markSent(key: string) {
+        const now = Date.now()
+        if (this.recentlySent.size >= RabbitQueue.MAX_TRACKED_KEYS) {
+            for (const [k, t] of this.recentlySent) {
+                if (now - t >= this.dedupeWindowMs) this.recentlySent.delete(k)
+            }
+            if (this.recentlySent.size >= RabbitQueue.MAX_TRACKED_KEYS) this.recentlySent.clear()
         }
-        if (!this.channelPromise) {
-            this.channelPromise = this.createChannel().finally(() => {
-                this.channelPromise = null
+        this.recentlySent.set(key, now)
+    }
+
+    private getChannel(): Promise<amqp.Channel> {
+        if (!this.channel) {
+            const attempt = this.conn.createChannel().then(async channel => {
+                const reset = () => {
+                    if (this.channel === attempt) this.channel = null
+                }
+                channel.on("close", reset)
+                channel.on("error", reset)
+                // sendToQueue to a queue the broker does not have is dropped silently.
+                await channel.assertQueue(this.queueName, { durable: true })
+                return channel
             })
+            attempt.catch(() => {
+                if (this.channel === attempt) this.channel = null
+            })
+            this.channel = attempt
         }
-        return this.channelPromise
+        return this.channel
     }
 
     private static primitiveToBuffer(value: Primitive): Buffer {
@@ -62,12 +77,17 @@ export class RabbitQueue<T extends Primitive | Record<string, unknown>> {
         }
     }
 
+    /** A channel that closed after getChannel() cached it throws before writing, so one retry on a fresh channel cannot duplicate. */
     private async sendBuffer(buffer: Buffer, contentType: string) {
         try {
-            const channel = await this.getChannel()
-            return channel.sendToQueue(this.queueName, buffer, {
-                contentType
-            })
+            try {
+                const channel = await this.getChannel()
+                return channel.sendToQueue(this.queueName, buffer, { contentType })
+            } catch {
+                this.channel = null
+                const channel = await this.getChannel()
+                return channel.sendToQueue(this.queueName, buffer, { contentType })
+            }
         } catch (err) {
             logger.error(
                 "RABBITMQ_SEND_FAILED",
@@ -84,8 +104,17 @@ export class RabbitQueue<T extends Primitive | Record<string, unknown>> {
      * Send a primitive value (string, number, bigint, boolean)
      */
     async send(value: Primitive & T) {
-        const buffer = RabbitQueue.primitiveToBuffer(value)
-        return this.sendBuffer(buffer, "text/plain")
+        const key = String(value)
+        if (this.dedupeWindowMs > 0 && (this.sentRecently(key) || this.inFlight.has(key))) return
+
+        this.inFlight.add(key)
+        try {
+            const sent = await this.sendBuffer(RabbitQueue.primitiveToBuffer(value), "text/plain")
+            if (sent !== undefined && this.dedupeWindowMs > 0) this.markSent(key)
+            return sent
+        } finally {
+            this.inFlight.delete(key)
+        }
     }
 
     /**

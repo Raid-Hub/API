@@ -1,4 +1,4 @@
-import type { JWTAuthContext } from "@/auth/jwt"
+import type { AuthContext } from "@/auth/auth-context"
 import type { DiscordInvocationContext } from "@/integrations/discord/context-jwt"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { RouteConfig } from "@asteasolutions/zod-to-openapi"
@@ -19,7 +19,7 @@ export interface IRaidHubRoute {
 
 export type ErrorData = readonly [
     ...{
-        statusCode: 400 | 401 | 403 | 404 | 501 | 503
+        statusCode: 400 | 401 | 403 | 404 | 409 | 501 | 503
         code: ErrorCode
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         schema: z.ZodObject<any>
@@ -38,7 +38,7 @@ export type RaidHubHandler<
         query: z.output<Query>
         body: z.output<Body>
         headers: IncomingHttpHeaders
-        auth?: JWTAuthContext
+        auth?: AuthContext
         discord?: DiscordInvocationContext
     },
     after: (callback: () => Promise<void>) => void

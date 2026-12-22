@@ -6,13 +6,22 @@ import { zImageContentData } from "@/schema/components/ImageContentData"
 import { zVersionDefinition } from "@/schema/components/VersionDefinition"
 import { zNaturalNumber, zNumericalRecordKey } from "@/schema/output"
 import {
+    getCheckpointNamesForRaids,
+    getVersionCheckpointNames
+} from "@/services/manifest/checkpoint-names"
+import {
     listActivityDefinitions,
     listFeatDefinitions,
     listHashes,
     listVersionDefinitions
 } from "@/services/manifest/definitions"
+import {
+    getPantheonActivityIds,
+    getPantheonVersionIds,
+    sortPantheonActivityIds
+} from "@/services/manifest/pantheon"
 import { TierBreaks } from "@/services/manifest/tiers"
-import { generateSplashUrls } from "@/services/manifest/urls"
+import { generateSplashUrls, generateVersionSplashUrls } from "@/services/manifest/urls"
 import { z } from "zod"
 
 export const manifestRoute = new RaidHubRoute({
@@ -87,6 +96,12 @@ export const manifestRoute = new RaidHubRoute({
                             description: "The list of activityId for Pantheon"
                         })
                         .min(1),
+                    pantheonVersionIds: z.array(zNaturalNumber()).openapi({
+                        description: "Active Pantheon versionId values in display order"
+                    }),
+                    pantheonSunsetVersionIds: z.array(zNaturalNumber()).openapi({
+                        description: "Sunset Pantheon versionId values in display order"
+                    }),
                     versionsForActivity: z.record(z.array(zNaturalNumber()).min(1)).openapi({
                         description: "The set of versionId for each activityId"
                     }),
@@ -105,22 +120,44 @@ export const manifestRoute = new RaidHubRoute({
                         .openapi({
                             description:
                                 "The mapping of each RaidHub activityId to its splash image URLs"
-                        })
+                        }),
+                    versionSplashUrls: z
+                        .record(zNumericalRecordKey(), z.array(zImageContentData))
+                        .openapi({
+                            description:
+                                "The mapping of each RaidHub versionId to its splash image URLs"
+                        }),
+                    checkpointNames: z.record(zNumericalRecordKey(), z.string()).openapi({
+                        description:
+                            "The checkpoint encounter name for each raid activityId, used in lowman tag labels"
+                    }),
+                    versionCheckpointNames: z.record(zNumericalRecordKey(), z.string()).openapi({
+                        description:
+                            "The checkpoint encounter name for each Pantheon versionId, used in lowman tag labels"
+                    })
                 })
                 .strict()
         }
     },
     handler: async () => {
         const activitiesPromise = listActivityDefinitions()
-        const [activities, versions, hashes, feats, splashUrls] = await Promise.all([
-            activitiesPromise,
-            listVersionDefinitions(),
-            listHashes(),
-            listFeatDefinitions(),
-            activitiesPromise.then(generateSplashUrls)
-        ])
+        const versionsPromise = listVersionDefinitions()
+        const [activities, versions, hashes, feats, splashUrls, versionSplashUrls] =
+            await Promise.all([
+                activitiesPromise,
+                versionsPromise,
+                listHashes(),
+                listFeatDefinitions(),
+                activitiesPromise.then(generateSplashUrls),
+                versionsPromise.then(generateVersionSplashUrls)
+            ])
         const raids = activities.filter(a => a.isRaid)
-        const pantheonId = 101
+        const pantheonIds = sortPantheonActivityIds(activities, getPantheonActivityIds(activities))
+        const { pantheonVersionIds, pantheonSunsetVersionIds } = getPantheonVersionIds(
+            versions,
+            pantheonIds,
+            activities
+        )
         const versionsSetForActivity: Record<number, Set<number>> = {}
         for (const { activityId, versionId } of hashes) {
             if (!versionsSetForActivity[activityId]) {
@@ -133,6 +170,18 @@ export const manifestRoute = new RaidHubRoute({
             versionsForActivity[parseInt(activityId)] = [...set]
         })
 
+        const listedRaidIds = raids
+            .sort((a, b) => {
+                if (+a.isSunset ^ +b.isSunset) {
+                    return a.isSunset ? 1 : -1
+                } else {
+                    return b.id - a.id
+                }
+            })
+            .map(a => a.id)
+        const versionDefinitionsById = Object.fromEntries(versions.map(data => [data.id, data]))
+        const pantheonVersionIdsAll = [...pantheonVersionIds, ...pantheonSunsetVersionIds]
+
         return RaidHubRoute.ok({
             hashes: Object.fromEntries(
                 hashes.map(h => [
@@ -144,16 +193,8 @@ export const manifestRoute = new RaidHubRoute({
                 ])
             ),
             activityDefinitions: Object.fromEntries(activities.map(data => [data.id, data])),
-            versionDefinitions: Object.fromEntries(versions.map(data => [data.id, data])),
-            listedRaidIds: raids
-                .sort((a, b) => {
-                    if (+a.isSunset ^ +b.isSunset) {
-                        return a.isSunset ? 1 : -1
-                    } else {
-                        return b.id - a.id
-                    }
-                })
-                .map(a => a.id),
+            versionDefinitions: versionDefinitionsById,
+            listedRaidIds,
             sunsetRaidIds: raids.filter(a => a.isSunset).map(a => a.id),
             prestigeRaidIds: [
                 ...new Set(hashes.filter(h => h.versionId === 3).map(h => h.activityId))
@@ -166,11 +207,19 @@ export const manifestRoute = new RaidHubRoute({
                 .filter(v => v.associatedActivityId && v.associatedActivityId < 100)
                 .map(a => a.associatedActivityId!),
             resprisedChallengeVersionIds: versions.filter(v => v.isChallengeMode).map(v => v.id),
-            pantheonIds: [pantheonId],
+            pantheonIds,
+            pantheonVersionIds,
+            pantheonSunsetVersionIds,
             versionsForActivity: versionsForActivity,
             rankingTiers: TierBreaks,
             feats: feats,
-            splashUrls: splashUrls
+            splashUrls: splashUrls,
+            versionSplashUrls: versionSplashUrls,
+            checkpointNames: getCheckpointNamesForRaids(listedRaidIds),
+            versionCheckpointNames: getVersionCheckpointNames(
+                pantheonVersionIdsAll,
+                versionDefinitionsById
+            )
         })
     }
 })

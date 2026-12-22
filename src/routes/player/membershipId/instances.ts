@@ -1,13 +1,14 @@
 import { canAccessProtectedResource } from "@/auth/protected-resource"
 import { RaidHubRoute } from "@/core/RaidHubRoute"
+import { heavyLimiter, rateLimit } from "@/middleware/rate-limit"
 import { zInstanceWithPlayers } from "@/schema/components/InstanceWithPlayers"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import {
     zBigIntString,
     zBoolString,
     zCoercedNaturalNumber,
-    zCoercedWholeNumber,
     zDateString,
+    zPgInt32,
     zSplitCommaSeparatedString
 } from "@/schema/input"
 import { zInt64 } from "@/schema/output"
@@ -23,7 +24,9 @@ export const playerInstancesRoute = new RaidHubRoute({
         membershipId: zBigIntString()
     }),
     query: z.object({
-        membershipIds: zSplitCommaSeparatedString(zBigIntString()).max(6).default([]).openapi({
+        membershipIds: zSplitCommaSeparatedString(zBigIntString(), a =>
+            a.max(6).default([])
+        ).openapi({
             description:
                 "A comma-separated list of up to 6 membershipIds the must be present in the instance. You do not need to include the target membershipId from the path parameter in this list."
         }),
@@ -35,8 +38,8 @@ export const playerInstancesRoute = new RaidHubRoute({
         playerCount: zCoercedNaturalNumber().optional(),
         minPlayerCount: zCoercedNaturalNumber().optional(),
         maxPlayerCount: zCoercedNaturalNumber().optional(),
-        minDurationSeconds: zCoercedWholeNumber().optional(),
-        maxDurationSeconds: zCoercedWholeNumber().optional(),
+        minDurationSeconds: zPgInt32().optional(),
+        maxDurationSeconds: zPgInt32().optional(),
         season: zCoercedNaturalNumber().optional(),
         minSeason: zCoercedNaturalNumber().optional(),
         maxSeason: zCoercedNaturalNumber().optional(),
@@ -66,6 +69,7 @@ export const playerInstancesRoute = new RaidHubRoute({
             }
         ]
     },
+    middleware: [rateLimit(heavyLimiter, "heavyRequestsPerMinute")],
     async handler(req) {
         const targetMembershipId = req.params.membershipId
         const player = getPlayer(targetMembershipId)

@@ -1,7 +1,16 @@
 import { pgAdmin } from "@/integrations/postgres"
 import { Logger } from "@/lib/utils/logging"
 
+const DISCORD_REQUEST_TIMEOUT_MS = 10_000
+
 const logger = new Logger("DISCORD_SUBSCRIPTIONS_SERVICE")
+
+export class DiscordWebhookMissingPermissionsError extends Error {
+    constructor(channelId: string) {
+        super(`Discord bot is missing permissions to create a webhook in channel ${channelId}`)
+        this.name = "DiscordWebhookMissingPermissionsError"
+    }
+}
 
 export type DiscordWebhookPlayerTargetInput = {
     membershipId: string
@@ -101,6 +110,7 @@ const createDiscordWebhook = async (
         `https://discord.com/api/v10/channels/${body.channelId}/webhooks`,
         {
             method: "POST",
+            signal: AbortSignal.timeout(DISCORD_REQUEST_TIMEOUT_MS),
             headers: {
                 Authorization: `Bot ${token}`,
                 "Content-Type": "application/json"
@@ -113,6 +123,9 @@ const createDiscordWebhook = async (
 
     if (!response.ok) {
         const detail = await response.text()
+        if (response.status === 403) {
+            throw new DiscordWebhookMissingPermissionsError(body.channelId)
+        }
         throw new Error(`Discord webhook create failed with status ${response.status}: ${detail}`)
     }
 
@@ -131,7 +144,8 @@ const deleteDiscordWebhookApi = async (webhookId: string) => {
 
     const response = await fetch(`https://discord.com/api/v10/webhooks/${webhookId}`, {
         method: "DELETE",
-        headers: { Authorization: `Bot ${token}` }
+        headers: { Authorization: `Bot ${token}` },
+        signal: AbortSignal.timeout(DISCORD_REQUEST_TIMEOUT_MS)
     })
 
     if (!response.ok && response.status !== 404) {

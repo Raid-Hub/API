@@ -3,99 +3,113 @@ import amqp from "amqplib"
 
 const logger = new Logger("RABBITMQ")
 
-const INITIAL_RETRY_DELAY_MS = parseInt(process.env.RABBITMQ_RETRY_INITIAL_DELAY_MS ?? "1000")
-const MAX_RETRY_DELAY_MS = parseInt(process.env.RABBITMQ_RETRY_MAX_DELAY_MS ?? "30000")
-
-export function jitteredDelay(attempt: number): number {
-    const exponential = Math.min(INITIAL_RETRY_DELAY_MS * 2 ** attempt, MAX_RETRY_DELAY_MS)
-    return exponential * (0.5 + 0.5 * Math.random())
-}
-
 export class RabbitConnection {
-    private readonly user: string
-    private readonly password: string
-    private readonly port: number
-    private readonly heartbeat: number
-    private conn: amqp.Connection | null = null
-    private connectPromise: Promise<void> | null = null
-    private destroyed = false
+    private user: string
+    private password: string
+    private port: number
+    private conn: Promise<amqp.Connection> | null = null
+    private readonly initialBackoffMs: number
+    private readonly maxBackoffMs: number
+    private failedConnects = 0
+    private retryNotBefore = 0
+    private closed = false
 
     constructor(args: {
         user: string
         password: string
         port: string | number
-        heartbeat?: number
+        initialBackoffMs?: number
+        maxBackoffMs?: number
     }) {
         this.user = args.user
         this.password = args.password
         this.port = parseInt(args.port.toString())
-        this.heartbeat = args.heartbeat ?? parseInt(process.env.RABBITMQ_HEARTBEAT ?? "60")
+        this.initialBackoffMs = args.initialBackoffMs ?? 1_000
+        this.maxBackoffMs = args.maxBackoffMs ?? 30_000
     }
 
-    private async connectWithRetry(): Promise<void> {
-        let attempt = 0
-        while (!this.destroyed) {
-            if (attempt > 0) {
-                const delay = jitteredDelay(attempt - 1)
-                logger.info("RABBITMQ_RECONNECTING", { attempt, delayMs: Math.round(delay) })
-                await new Promise(resolve => setTimeout(resolve, delay))
+    /** Exponential delay capped at maxBackoffMs, scaled to 50-100% so clients do not retry in lockstep. */
+    private backoffDelayMs(failures: number): number {
+        const exponential = Math.min(this.initialBackoffMs * 2 ** (failures - 1), this.maxBackoffMs)
+        return exponential * (0.5 + 0.5 * Math.random())
+    }
+
+    private static readonly CONNECT_TIMEOUT_MS = 10_000
+
+    /** A connect that never settles must not be cached, or every later send waits on it forever. */
+    private open(): Promise<amqp.Connection> {
+        return new Promise((resolve, reject) => {
+            let timedOut = false
+            const timer = setTimeout(() => {
+                timedOut = true
+                reject(new Error("RabbitMQ connect timed out"))
+            }, RabbitConnection.CONNECT_TIMEOUT_MS)
+
+            amqp.connect(
+                `amqp://${this.user}:${this.password}@localhost:${this.port}?heartbeat=30`
+            ).then(
+                conn => {
+                    clearTimeout(timer)
+                    if (timedOut || this.closed) void conn.close().catch(() => {})
+                    if (timedOut) return
+                    if (this.closed) reject(new Error("RabbitMQ connection closed"))
+                    else resolve(conn)
+                },
+                err => {
+                    clearTimeout(timer)
+                    if (!timedOut) reject(err)
+                }
+            )
+        })
+    }
+
+    /**
+     * Callers inside the backoff window after a failed connect are rejected without dialing, so a
+     * broker outage costs one connect per window rather than one per publish.
+     */
+    private connect(): Promise<amqp.Connection> {
+        if (this.closed) return Promise.reject(new Error("RabbitMQ connection closed"))
+        if (!this.conn) {
+            if (Date.now() < this.retryNotBefore) {
+                return Promise.reject(
+                    new Error("RabbitMQ unavailable, backing off before reconnect")
+                )
             }
-            try {
-                const conn = await amqp.connect(
-                    `amqp://${this.user}:${this.password}@localhost:${this.port}`,
-                    { heartbeat: this.heartbeat }
-                )
-                this.conn = conn
-                logger.info("RABBITMQ_CONNECTED", { attempt })
-                conn.on("close", () => this.handleConnectionLoss("close"))
-                conn.on("error", err =>
-                    this.handleConnectionLoss(
-                        "error",
-                        err instanceof Error ? err : new Error(String(err))
-                    )
-                )
-                return
-            } catch (err) {
+            const attempt = this.open().then(conn => {
+                this.failedConnects = 0
+                const reset = (event: "close" | "error") => () => {
+                    if (this.conn !== attempt) return
+                    this.conn = null
+                    if (!this.closed) logger.warn("RABBITMQ_CONNECTION_LOST", null, { event })
+                }
+                conn.on("close", reset("close"))
+                conn.on("error", reset("error"))
+                return conn
+            })
+            attempt.catch(err => {
+                if (this.conn === attempt) this.conn = null
+                if (this.closed) return
+                this.failedConnects++
+                const delayMs = this.backoffDelayMs(this.failedConnects)
+                this.retryNotBefore = Date.now() + delayMs
                 logger.warn(
                     "RABBITMQ_CONNECT_FAILED",
                     err instanceof Error ? err : new Error(String(err)),
-                    { attempt }
+                    { failures: this.failedConnects, retryInMs: Math.round(delayMs) }
                 )
-                attempt++
-            }
-        }
-    }
-
-    private handleConnectionLoss(event: string, err?: Error): void {
-        if (this.conn) {
-            logger.warn("RABBITMQ_CONNECTION_LOST", err ?? null, { event })
-            this.conn = null
-        }
-        if (!this.destroyed && !this.connectPromise) {
-            this.connectPromise = this.connectWithRetry().finally(() => {
-                this.connectPromise = null
             })
+            this.conn = attempt
         }
+        return this.conn
     }
 
-    async createChannel(): Promise<amqp.Channel> {
-        if (!this.conn) {
-            if (!this.connectPromise) {
-                this.connectPromise = this.connectWithRetry().finally(() => {
-                    this.connectPromise = null
-                })
-            }
-            await this.connectPromise
-        }
-        const conn = this.conn
-        if (!conn) {
-            throw new Error("Failed to connect to RabbitMQ")
-        }
-        return conn.createChannel()
+    async createChannel() {
+        const conn = await this.connect()
+        return await conn.createChannel()
     }
 
-    $disconnect(): void {
-        this.destroyed = true
-        this.conn?.close()
+    $disconnect() {
+        this.closed = true
+        this.conn?.then(conn => conn.close()).catch(() => {})
     }
 }
