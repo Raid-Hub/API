@@ -31,10 +31,16 @@ const zProfileClaims = z.object({
     destinyMembershipIds: z.array(z.string())
 })
 
-const zClientClaims = z.object({
-    sub: z.string().regex(/^rhk_/),
-    scope: z.string()
-})
+const zClientClaims = z
+    .object({
+        sub: z.string().regex(/^rhk_/),
+        client_id: z.string(),
+        scope: z.string(),
+        role: z.undefined(),
+        bungieMembershipIds: z.undefined(),
+        destinyMembershipIds: z.undefined()
+    })
+    .refine(claims => claims.client_id === claims.sub)
 
 const zAccessTokenClaims = z.union([zProfileClaims, zClientClaims])
 
@@ -133,7 +139,7 @@ export class AuthServiceTokenVerifier {
     private static toContext(claims: AccessTokenClaims): AuthContext {
         const granted = new Set(claims.scope.split(" "))
 
-        if ("role" in claims) {
+        if (claims.role !== undefined) {
             const scopes: AuthScope[] = []
             if (granted.has("raidhub:read")) scopes.push("public:read")
             if (granted.has("raidhub:player")) scopes.push("player:private")

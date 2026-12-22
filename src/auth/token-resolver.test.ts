@@ -217,6 +217,19 @@ describe("client-credential tokens", () => {
         expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
     })
 
+    test("a person's token cannot pass as a client by carrying an rhk_ subject", async () => {
+        const token = await mint({
+            subject: CLIENT_ID,
+            claims: { scope: "raidhub:admin", role: "ADMIN" }
+        })
+        expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
+    })
+
+    test("a client token whose client_id differs from its subject is refused", async () => {
+        const token = await client("raidhub:admin", { client_id: "rhk_other" })
+        expect(await resolverWithAuthService().resolve(bearer(token))).toBeUndefined()
+    })
+
     test("a person token cannot claim the bot scope", async () => {
         const token = await mint({ claims: { scope: "raidhub:read raidhub:bot" } })
         const auth = await resolverWithAuthService().resolve(bearer(token))
