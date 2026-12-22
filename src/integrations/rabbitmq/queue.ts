@@ -47,12 +47,14 @@ export class RabbitQueue<T extends Primitive | Record<string, unknown>> {
 
     private getChannel(): Promise<amqp.Channel> {
         if (!this.channel) {
-            const attempt = this.conn.createChannel().then(channel => {
+            const attempt = this.conn.createChannel().then(async channel => {
                 const reset = () => {
                     if (this.channel === attempt) this.channel = null
                 }
                 channel.on("close", reset)
                 channel.on("error", reset)
+                // sendToQueue to a queue the broker does not have is dropped silently.
+                await channel.assertQueue(this.queueName, { durable: true })
                 return channel
             })
             attempt.catch(() => {
@@ -75,13 +77,17 @@ export class RabbitQueue<T extends Primitive | Record<string, unknown>> {
         }
     }
 
+    /** A channel that closed after getChannel() cached it throws before writing, so one retry on a fresh channel cannot duplicate. */
     private async sendBuffer(buffer: Buffer, contentType: string) {
         try {
-            const channel = await this.getChannel()
-
-            return channel.sendToQueue(this.queueName, buffer, {
-                contentType
-            })
+            try {
+                const channel = await this.getChannel()
+                return channel.sendToQueue(this.queueName, buffer, { contentType })
+            } catch {
+                this.channel = null
+                const channel = await this.getChannel()
+                return channel.sendToQueue(this.queueName, buffer, { contentType })
+            }
         } catch (err) {
             logger.error(
                 "RABBITMQ_SEND_FAILED",
