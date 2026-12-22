@@ -25,6 +25,8 @@ function requestRoute(method: keyof ReturnType<typeof request>, path: string, bo
             return body ? request(app)[method](path).send(body) : request(app)[method](path)
         case "patch":
             return body ? request(app)[method](path).send(body) : request(app)[method](path)
+        case "delete":
+            return request(app).delete(path)
         default:
             throw new Error(`Unsupported method: ${method}`)
     }
@@ -39,7 +41,10 @@ const adminRoutes: { method: keyof ReturnType<typeof request>; path: string; bod
     { method: "get", path: "/admin/reporting/standing/123" },
     { method: "put", path: "/admin/reporting/blacklist/123" },
     { method: "get", path: "/admin/reporting/player/123" },
-    { method: "patch", path: "/admin/reporting/player/123", body: {} }
+    { method: "patch", path: "/admin/reporting/player/123", body: {} },
+    { method: "get", path: "/admin/vanity" },
+    { method: "put", path: "/admin/vanity/123", body: { vanity: "someone" } },
+    { method: "delete", path: "/admin/vanity/someone" }
 ]
 
 describe.each(adminRoutes)("$method $path", ({ method, path, body }) => {

@@ -23,6 +23,9 @@ export enum ErrorCode {
     InvalidActivityVersionComboError = "InvalidActivityVersionComboError",
     ClanNotFound = "ClanNotFoundError",
     AdminQuerySyntaxError = "AdminQuerySyntaxError",
+    ProfileNotFoundError = "ProfileNotFoundError",
+    VanityNotFoundError = "VanityNotFoundError",
+    VanityTakenError = "VanityTakenError",
     /** Auth */
     InsufficientPermissionsError = "InsufficientPermissionsError",
     InvalidDiscordAuthError = "InvalidDiscordAuthError",
