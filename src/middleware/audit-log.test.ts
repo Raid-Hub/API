@@ -246,6 +246,39 @@ describe("auditRoute middleware", () => {
         }
     })
 
+    test("logs the client id as actor for a client-credential admin call with no Bungie id", async () => {
+        const auditSpy = spyOn(auditLog, "writeAuditLog").mockImplementation(() => {})
+
+        try {
+            const app = express()
+            app.use(express.json())
+            app.use((req, _res, next) => {
+                req.auth = {
+                    isAdmin: true,
+                    bungieMembershipIds: [],
+                    destinyMembershipIds: [],
+                    clientId: "rhk_admin_tool",
+                    scopes: []
+                }
+                next()
+            })
+            app.use(adminProtected)
+            app.post("/admin/query", auditRoute({ action: "admin.query.execute" }), (_req, res) => {
+                res.status(200).json({ success: true })
+            })
+
+            const res = await request(app).post("/admin/query").send({ type: "readonly" })
+
+            expect(res.status).toBe(200)
+            expect(auditSpy).toHaveBeenCalledTimes(1)
+            const record = auditSpy.mock.calls[0][0]
+            expect(record.actorClientId).toBe("rhk_admin_tool")
+            expect(record.actorBungieMembershipId).toBeUndefined()
+        } finally {
+            auditSpy.mockRestore()
+        }
+    })
+
     test("does not log when actor is missing", async () => {
         const auditSpy = spyOn(auditLog, "writeAuditLog").mockImplementation(() => {})
 

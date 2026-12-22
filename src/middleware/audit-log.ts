@@ -68,8 +68,9 @@ export const auditRoute = <
         }) as typeof res.json
 
         res.once("finish", () => {
-            const actor = req.auth?.bungieMembershipId
-            if (!actor) {
+            const actorBungieMembershipId = req.auth?.bungieMembershipId
+            const actorClientId = req.auth?.clientId
+            if (!actorBungieMembershipId && !actorClientId) {
                 return
             }
 
@@ -91,7 +92,8 @@ export const auditRoute = <
 
             writeAuditLog({
                 action: config.action,
-                actorBungieMembershipId: actor,
+                ...(actorBungieMembershipId ? { actorBungieMembershipId } : {}),
+                ...(actorClientId ? { actorClientId } : {}),
                 method: req.method,
                 route: req.originalUrl.split("?")[0] ?? req.path,
                 outcome,
