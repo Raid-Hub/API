@@ -64,4 +64,25 @@ describe("writeAuditLog", () => {
             infoSpy.mockRestore()
         }
     })
+
+    test("writes the client id as the actor when there is no Bungie id", () => {
+        const infoSpy = spyOn(Logger.prototype, "info").mockImplementation(() => {})
+
+        try {
+            writeAuditLog({
+                action: "admin.query.execute",
+                actorClientId: "rhk_admin_tool",
+                method: "POST",
+                route: "/admin/query",
+                outcome: "success",
+                statusCode: 200
+            })
+
+            const fields = infoSpy.mock.calls[0][1] as Record<string, unknown>
+            expect(fields.actor_client_id).toBe("rhk_admin_tool")
+            expect("actor_bungie_membership_id" in fields).toBe(false)
+        } finally {
+            infoSpy.mockRestore()
+        }
+    })
 })
