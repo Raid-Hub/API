@@ -53,3 +53,9 @@ export const postgresConnectionsGauge = new Gauge({
     labelNames: ["pool_name", "connection_state"],
     help: "Number of PostgreSQL connections in the pool and their states"
 })
+
+export const httpAuthTokenRejections = new Counter({
+    name: "incoming_api_auth_token_rejections_total",
+    help: "Auth-service access tokens refused, by reason",
+    labelNames: ["reason"]
+})

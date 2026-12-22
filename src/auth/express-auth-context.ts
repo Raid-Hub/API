@@ -1,10 +1,10 @@
 import type { ApiClient } from "./api-keys"
-import type { JWTAuthContext } from "./jwt"
+import type { AuthContext } from "./auth-context"
 
 declare global {
     namespace Express {
         interface Request {
-            auth?: JWTAuthContext
+            auth?: AuthContext
             apiClient?: ApiClient
         }
     }

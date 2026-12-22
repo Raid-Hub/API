@@ -441,7 +441,7 @@ export class RaidHubRoute<
                 query: this.querySchema?.parse(req.query ?? {}) ?? {},
                 body: this.bodySchema?.parse(req.body) ?? {},
                 headers,
-                auth: authFromHeaders(headers)
+                auth: await authFromHeaders(headers)
             },
             afterCallback => (after = afterCallback)
         ).then(this.buildResponse)
