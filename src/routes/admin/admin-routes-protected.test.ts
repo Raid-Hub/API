@@ -45,6 +45,15 @@ const adminRoutes: { method: keyof ReturnType<typeof request>; path: string; bod
     { method: "get", path: "/admin/vanity" },
     { method: "put", path: "/admin/vanity/123", body: { vanity: "someone" } },
     { method: "delete", path: "/admin/vanity/someone" },
+    { method: "get", path: "/admin/pgcr-reports" },
+    { method: "get", path: "/admin/pgcr-reports/5" },
+    { method: "delete", path: "/admin/pgcr-reports/5" },
+    { method: "post", path: "/admin/pgcr-reports/5/close", body: { status: "ACCEPTED" } },
+    {
+        method: "post",
+        path: "/admin/pgcr-reports/instance/1234567890/close",
+        body: { status: "REJECTED" }
+    },
     { method: "get", path: "/admin/badges" },
     {
         method: "post",

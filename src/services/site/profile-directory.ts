@@ -44,6 +44,21 @@ export class ProfileDirectoryService {
         return this.store.findByDestinyId(destinyMembershipId)
     }
 
+    /** Each given Bungie account's primary Destiny account; accounts with none are left out. */
+    async primaryAccountsOf(bungieMembershipIds: bigint[]): Promise<Map<bigint, AccountRef>> {
+        if (bungieMembershipIds.length === 0) return new Map()
+        const primaries = await this.store.findPrimaryOfBungieAccounts(bungieMembershipIds)
+        return new Map(
+            primaries.map(a => [
+                a.bungieMembershipId!,
+                {
+                    destinyMembershipId: a.destinyMembershipId,
+                    destinyMembershipType: a.destinyMembershipType
+                }
+            ])
+        )
+    }
+
     async listWithVanity(page: number, limit: number): Promise<SiteProfile[]> {
         const accounts = await this.store.listWithVanity((page - 1) * limit, limit)
         return Promise.all(accounts.map(account => this.toProfile(account)))

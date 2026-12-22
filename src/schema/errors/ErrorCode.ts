@@ -29,6 +29,12 @@ export enum ErrorCode {
     BadgeNotFoundError = "BadgeNotFoundError",
     BadgeExistsError = "BadgeExistsError",
     AccountNotLinkedError = "AccountNotLinkedError",
+    ReportNotFoundError = "ReportNotFoundError",
+    ReportClosedError = "ReportClosedError",
+    ReportLimitError = "ReportLimitError",
+    NoPendingReportsError = "NoPendingReportsError",
+    MultiNotFoundError = "MultiNotFoundError",
+    MultiSizeError = "MultiSizeError",
     /** Auth */
     InsufficientPermissionsError = "InsufficientPermissionsError",
     InvalidDiscordAuthError = "InvalidDiscordAuthError",
