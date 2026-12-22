@@ -1,4 +1,5 @@
 import { pgReader } from "@/integrations/postgres"
+import { QueryBudgetMs } from "@/integrations/postgres/budgets"
 import { playerSearchQueryTimer } from "@/integrations/prometheus/metrics"
 import { withHistogramTimer } from "@/integrations/prometheus/util"
 import { PlayerInfo } from "@/schema/components/PlayerInfo"
@@ -49,7 +50,8 @@ export async function searchForPlayer(
                     {
                         params: opts.membershipType
                             ? [searchTerm + "%", opts.count, opts.offset, opts.membershipType]
-                            : [searchTerm + "%", opts.count, opts.offset]
+                            : [searchTerm + "%", opts.count, opts.offset],
+                        timeoutMillis: QueryBudgetMs.playerSearch
                     }
                 )
         ),
