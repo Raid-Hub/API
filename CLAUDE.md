@@ -6,10 +6,13 @@ Bun + Express + Zod REST API. Routes in `src/routes` are thin; SQL and logic liv
 
 Run before every push, and after each change while iterating:
 
-    bun run verify        # typecheck, lint, local tests
+    bun run verify        # typecheck, lint, local tests (no services)
+    bun run test:stack    # tests that need Postgres, ClickHouse, RabbitMQ or Prometheus (*.stacktest.ts), on throwaway containers
     bun test <path>       # one file while iterating
 
-Tests need the local backing services once per machine: `bun run db:up` (needs Docker running, goose, and the sibling `../infra` and `../Services` checkouts). It starts Postgres, ClickHouse, RabbitMQ and Prometheus from `infra/dev-stack/compose.yml`, migrates with goose, and seeds with the Services seed tool. Test secrets default in `src/lib/test-env.ts`, which also fakes Bungie (a `fetch` interceptor for www.bungie.net) and R2 (a local HTTP server), so no API keys are needed. Do not add tests that call a live third-party service.
+`bun test` needs no backing services and cannot reach shared ones: the test preload points Postgres, ClickHouse, RabbitMQ and Prometheus at unresolvable hosts. Files that need a real engine are named `*.stacktest.ts` (not picked up by `bun test`) and run with `bun run test:stack`, which starts throwaway containers for all four on random loopback ports (image tags follow `infra/dev-stack/compose.yml`), migrates and seeds them from the sibling `../infra` checkout (`RAIDHUB_INFRA_DIR` to override), marks each as throwaway, and removes them afterwards. `RAIDHUB_TEST_ALL=1 bun run test:stack` runs every test through the throwaway stack in one process, which is what CI does. The preload (`src/lib/test-stack-guard.ts`) refuses any service that lacks its marker, is not on loopback, or sits on a dev default port (5432, 5433, 8123, 9000, 5672, 15672, 9090). Test secrets default in `src/lib/test-env.ts`, which also fakes Bungie (a `fetch` interceptor for www.bungie.net) and R2 (a local HTTP server), so no API keys are needed. Do not add tests that call a live third-party service.
+
+`bun run db:up` starts the shared dev stack for running the API itself; no test reads from or writes to it.
 
 After changing a route schema, run `bun docs` and commit `open-api/openapi.json`.
 

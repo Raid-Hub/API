@@ -32,6 +32,9 @@ describe("activity 200", () => {
         const existing = await pgReader.queryRow<{ instanceId: bigint }>(
             `SELECT instance_id AS "instanceId"
             FROM instance
+            WHERE EXISTS (
+                SELECT 1 FROM instance_player ip WHERE ip.instance_id = instance.instance_id
+            )
             ORDER BY instance_id DESC
             LIMIT 1`
         )

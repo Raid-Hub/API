@@ -6,6 +6,7 @@ const logger = new Logger("RABBITMQ")
 export class RabbitConnection {
     private user: string
     private password: string
+    private host: string
     private port: number
     private conn: Promise<amqp.Connection> | null = null
     private readonly initialBackoffMs: number
@@ -17,12 +18,14 @@ export class RabbitConnection {
     constructor(args: {
         user: string
         password: string
+        host?: string
         port: string | number
         initialBackoffMs?: number
         maxBackoffMs?: number
     }) {
         this.user = args.user
         this.password = args.password
+        this.host = args.host ?? "localhost"
         this.port = parseInt(args.port.toString())
         this.initialBackoffMs = args.initialBackoffMs ?? 1_000
         this.maxBackoffMs = args.maxBackoffMs ?? 30_000
@@ -46,7 +49,7 @@ export class RabbitConnection {
             }, RabbitConnection.CONNECT_TIMEOUT_MS)
 
             amqp.connect(
-                `amqp://${this.user}:${this.password}@localhost:${this.port}?heartbeat=30`
+                `amqp://${this.user}:${this.password}@${this.host}:${this.port}?heartbeat=30`
             ).then(
                 conn => {
                     clearTimeout(timer)
