@@ -233,23 +233,31 @@ export class RaidHubRoute<
             ...this.middlewares,
             async (req, res, next) => {
                 try {
-                    const result = await this.handler(req, function after(callback) {
-                        res.on("finish", async () => {
-                            try {
-                                await callback()
-                            } catch (err) {
-                                logger.error(
-                                    "ROUTE_AFTER_CALLBACK_ERROR",
-                                    err instanceof Error ? err : new Error(String(err)),
-                                    {
-                                        path: req.path,
-                                        method: req.method,
-                                        url: req.url
-                                    }
-                                )
-                            }
-                        })
+                    const disconnect = new AbortController()
+                    res.on("close", () => {
+                        if (!res.writableFinished) disconnect.abort()
                     })
+                    Object.assign(req, { signal: disconnect.signal })
+                    const result = await this.handler(
+                        req as typeof req & { signal: AbortSignal },
+                        function after(callback) {
+                            res.on("finish", async () => {
+                                try {
+                                    await callback()
+                                } catch (err) {
+                                    logger.error(
+                                        "ROUTE_AFTER_CALLBACK_ERROR",
+                                        err instanceof Error ? err : new Error(String(err)),
+                                        {
+                                            path: req.path,
+                                            method: req.method,
+                                            url: req.url
+                                        }
+                                    )
+                                }
+                            })
+                        }
+                    )
                     const response = this.buildResponse(result)
                     if (result.success) {
                         res.status(this.successCode).json(response)
@@ -441,6 +449,7 @@ export class RaidHubRoute<
                 query: this.querySchema?.parse(req.query ?? {}) ?? {},
                 body: this.bodySchema?.parse(req.body) ?? {},
                 headers,
+                signal: new AbortController().signal,
                 auth: await authFromHeaders(headers)
             },
             afterCallback => (after = afterCallback)

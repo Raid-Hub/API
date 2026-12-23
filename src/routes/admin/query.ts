@@ -6,6 +6,9 @@ import { zNaturalNumber } from "@/schema/output"
 import { DatabaseError } from "pg"
 import { z } from "zod"
 
+const EXPLAIN_PREFIX = "EXPLAIN "
+const WRAP_PREFIX = "SELECT * FROM ("
+
 export const adminQueryRoute = new RaidHubRoute({
     isAdministratorRoute: true,
     description: "Run a query against the database",
@@ -43,10 +46,11 @@ export const adminQueryRoute = new RaidHubRoute({
         errors: [
             {
                 code: ErrorCode.AdminQuerySyntaxError,
-                statusCode: 501,
+                statusCode: 400,
                 schema: z.object({
                     name: z.string(),
                     code: z.string().optional(),
+                    message: z.string(),
                     line: z.string().optional(),
                     position: zNaturalNumber().optional()
                 })
@@ -55,9 +59,22 @@ export const adminQueryRoute = new RaidHubRoute({
     },
     middleware: [cacheControl(5)],
     async handler(req) {
+        // Text the database sees before the submitted query, so error positions can be mapped back.
+        let prefixLength = 0
+        const run = <T>(sql: string, prefix: string) => {
+            prefixLength = prefix.length
+            return pgReader.queryRows<T>(sql, {
+                readOnly: true,
+                signal: req.signal,
+                singleStatement: true
+            })
+        }
         try {
             if (req.body.type === "EXPLAIN") {
-                const explained = await explainQuery(req.body.query)
+                const explained = await run<{ "QUERY PLAN": string }>(
+                    `${EXPLAIN_PREFIX}${req.body.query}`,
+                    EXPLAIN_PREFIX
+                )
                 return RaidHubRoute.ok({
                     data: explained.map(r => r["QUERY PLAN"]),
                     type: "EXPLAIN" as const
@@ -68,17 +85,20 @@ export const adminQueryRoute = new RaidHubRoute({
             // This is not a security measure, but rather a way to prevent the server from
             // returning too much data at once. The client is trusted to not abuse this, but
             // the server will still enforce the limit to prevent mistakes.
-            const wrappedQuery = `SELECT * FROM (${req.body.query.replace(
+            const wrappedQuery = `${WRAP_PREFIX}${req.body.query.replace(
                 ";",
                 ""
             )}) AS __foo__ LIMIT 50`
 
             if (req.body.ignoreCost) {
-                const rows = await pgReader.queryRows<Record<string, unknown>>(wrappedQuery)
+                const rows = await run<Record<string, unknown>>(wrappedQuery, WRAP_PREFIX)
                 return RaidHubRoute.ok({ data: rows, type: "SELECT" as const })
             }
 
-            const explained = await explainQuery(wrappedQuery)
+            const explained = await run<{ "QUERY PLAN": string }>(
+                `${EXPLAIN_PREFIX}${wrappedQuery}`,
+                EXPLAIN_PREFIX + WRAP_PREFIX
+            )
             const costString = explained[0]["QUERY PLAN"]
                 .split(" ")
                 .find(s => s.startsWith("(cost="))!
@@ -99,16 +119,19 @@ export const adminQueryRoute = new RaidHubRoute({
                 })
             }
 
-            const rows = await pgReader.queryRows<Record<string, unknown>>(wrappedQuery)
+            const rows = await run<Record<string, unknown>>(wrappedQuery, WRAP_PREFIX)
 
             return RaidHubRoute.ok({ data: rows, type: "SELECT" as const })
         } catch (err) {
             if (err instanceof DatabaseError) {
+                const position = err.position ? Number(err.position) - prefixLength : 0
+                const locatable = position >= 1 && position <= req.body.query.length + 1
                 return RaidHubRoute.fail(ErrorCode.AdminQuerySyntaxError, {
                     name: err.name,
                     code: err.code || undefined,
-                    line: err.position ? String(err.position) : undefined,
-                    position: err.position ? Number(err.position) : undefined
+                    message: err.message,
+                    line: locatable ? req.body.query : undefined,
+                    position: locatable ? position : undefined
                 })
             } else {
                 throw err
@@ -116,7 +139,3 @@ export const adminQueryRoute = new RaidHubRoute({
         }
     }
 })
-
-async function explainQuery(query: string) {
-    return await pgReader.queryRows<{ "QUERY PLAN": string }>(`EXPLAIN ${query}`)
-}
