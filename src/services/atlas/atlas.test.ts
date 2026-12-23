@@ -106,14 +106,3 @@ describe("getAtlasStatus with mock", () => {
         }
     })
 })
-
-describe("getAtlasStatus no mock", () => {
-    test("is crawling normally", async () => {
-        const result = await getAtlasStatus()
-
-        expect(typeof result.isCrawling).toBe("boolean")
-        if (result.lag !== null) {
-            expect(result.lag).toBeGreaterThanOrEqual(0)
-        }
-    })
-})

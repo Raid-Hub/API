@@ -20,7 +20,7 @@ export type QueryResponse = {
     }
 }
 
-const BASE_URL = `http://localhost:${process.env.PROMETHEUS_HTTP_PORT ?? 9090}/api/v1`
+const BASE_URL = `http://${process.env.PROMETHEUS_HOST ?? "localhost"}:${process.env.PROMETHEUS_HTTP_PORT ?? 9090}/api/v1`
 
 export const promQueryRange = async (opts: {
     query: string

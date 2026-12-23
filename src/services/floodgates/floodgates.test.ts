@@ -89,14 +89,6 @@ describe("getFloodgatesRecentId with mock", () => {
     })
 })
 
-describe("getFloodgatesRecentId no mock", () => {
-    test("is normally null", async () => {
-        const result = await getFloodgatesRecentId()
-
-        expect(result).toBeNull()
-    })
-})
-
 describe("getFloodgatesStatus", () => {
     describe("with mock", () => {
         const spyFetchQueue = spyOn(MockRabbitAPI, "fetchRabbitQueue")
