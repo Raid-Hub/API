@@ -237,9 +237,16 @@ export class RaidHubRoute<
                     res.on("close", () => {
                         if (!res.writableFinished) disconnect.abort()
                     })
-                    Object.assign(req, { signal: disconnect.signal })
                     const result = await this.handler(
-                        req as typeof req & { signal: AbortSignal },
+                        {
+                            params: req.params,
+                            query: req.query,
+                            body: req.body,
+                            headers: req.headers,
+                            auth: req.auth,
+                            discord: req.discord,
+                            signal: disconnect.signal
+                        },
                         function after(callback) {
                             res.on("finish", async () => {
                                 try {
