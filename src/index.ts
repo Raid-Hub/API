@@ -11,6 +11,7 @@ import { servePrometheus } from "./integrations/prometheus/server"
 import { Logger } from "./lib/utils/logging"
 import { errorHandler } from "./middleware/error-handler"
 import { clientLimiter, rateLimit } from "./middleware/rate-limit"
+import { sentryTracing } from "./middleware/sentry-tracing"
 import { varyOrigin } from "./middleware/vary-origin"
 import { router } from "./routes"
 
@@ -51,6 +52,7 @@ app.options("*", (req, res) => {
 
 // parse incoming request body with json, apply the router, handle any uncaught errors
 app.use(
+    sentryTracing,
     varyOrigin,
     verifyApiKey,
     rateLimit(clientLimiter, "requestsPerMinute"),
