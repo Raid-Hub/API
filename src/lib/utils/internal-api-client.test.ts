@@ -1,3 +1,4 @@
+import { hangingFetch, settleWithin, shortenAbortTimeouts } from "@/lib/test-fakes/hanging-fetch"
 import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test"
 import { InternalApiError, internalApiFetch } from "./internal-api-client"
 
@@ -99,6 +100,21 @@ describe("internalApiFetch", () => {
         } catch (err) {
             expect(err).toBeInstanceOf(SyntaxError)
             expect(err).not.toBeInstanceOf(InternalApiError)
+        }
+    })
+
+    test("a call to a service that never answers rejects with a timeout", async () => {
+        const spyTimeout = shortenAbortTimeouts(20)
+        spyFetch.mockImplementation(hangingFetch)
+
+        try {
+            const err = await settleWithin(
+                internalApiFetch(serviceName, "http://localhost/api/test").catch(e => e),
+                1000
+            )
+            expect((err as Error).name).toBe("TimeoutError")
+        } finally {
+            spyTimeout.mockRestore()
         }
     })
 })

@@ -1,3 +1,4 @@
+import { hangingFetch, settleWithin, shortenAbortTimeouts } from "@/lib/test-fakes/hanging-fetch"
 import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test"
 import { getDestinyManifest, transferItem } from "bungie-net-core/endpoints/Destiny2"
 import { bungiePlatformHttp } from "./client"
@@ -100,6 +101,23 @@ describe("bungie http client with mocks", () => {
             expect(spyFetch).toHaveBeenCalledTimes(1)
             expect(err).toBeInstanceOf(Error)
             expect(err.message).toBe("Invalid response (504): Gateway Timeout")
+        }
+    })
+
+    test("a Bungie call that never answers rejects with a timeout", async () => {
+        const spyTimeout = shortenAbortTimeouts(20)
+        spyFetch.mockImplementation(hangingFetch)
+
+        try {
+            const err = await settleWithin(
+                bungieHttp
+                    .fetch({ url: new URL("http://localhost/hangs"), method: "GET" })
+                    .catch(e => e),
+                1000
+            )
+            expect((err as Error).name).toBe("TimeoutError")
+        } finally {
+            spyTimeout.mockRestore()
         }
     })
 })
