@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
 
 import { pgAdmin } from "@/integrations/postgres"
+import { hangingFetch, settleWithin, shortenAbortTimeouts } from "@/lib/test-fakes/hanging-fetch"
 import {
     deleteDiscordWebhook,
     getDiscordWebhookStatus,
@@ -503,5 +504,24 @@ describe("discord webhook subscriptions service", () => {
                 clans: { inserted: 0, updated: 0 }
             }
         })
+    })
+
+    test("registerDiscordWebhook rejects when Discord never answers", async () => {
+        process.env.DISCORD_BOT_TOKEN = "test-bot-token"
+        queueQueryRow([null])
+        globalThis.fetch = hangingFetch
+        const spyTimeout = shortenAbortTimeouts(20)
+
+        try {
+            const err = await settleWithin(
+                registerDiscordWebhook({ guildId: "guild_1", channelId: "123456789" }).catch(
+                    e => e
+                ),
+                1000
+            )
+            expect((err as Error).name).toBe("TimeoutError")
+        } finally {
+            spyTimeout.mockRestore()
+        }
     })
 })
