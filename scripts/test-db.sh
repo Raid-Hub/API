@@ -3,7 +3,8 @@
 # no volumes, removed on exit. Never touches the dev stack on 5432.
 #
 #   RAIDHUB_INFRA_DIR  infra checkout holding datastores/postgres (default: ../infra)
-#   extra arguments    forwarded to bun test (for example a single file)
+#   RAIDHUB_TEST_ALL   set to 1 to run every *.test.ts too, in the same process (one coverage report)
+#   extra arguments    forwarded to bun test (for example --coverage)
 set -euo pipefail
 
 API_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -35,8 +36,10 @@ bun "$API_DIR/scripts/seed-test-db.ts" "$PG_DIR/seeds/default.json" | psql_in -d
 psql_in -d raidhub -c "ALTER DATABASE raidhub SET raidhub.throwaway = 'on'"
 
 cd "$API_DIR"
+PATTERNS=(-name '*.pgtest.ts')
+[ -n "${RAIDHUB_TEST_ALL:-}" ] && PATTERNS+=(-o -name '*.test.ts')
 FILES=()
-while IFS= read -r file; do FILES+=("$file"); done < <(find ./src -name '*.pgtest.ts' | sort)
+while IFS= read -r file; do FILES+=("$file"); done < <(find ./src \( "${PATTERNS[@]}" \) | sort)
 
 RAIDHUB_TEST_DB=throwaway POSTGRES_HOST=127.0.0.1 POSTGRES_PORT="$PORT" \
     bun test --timeout=20000 "$@" "${FILES[@]}"

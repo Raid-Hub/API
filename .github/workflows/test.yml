@@ -45,10 +45,8 @@ jobs:
                   CLIENT_SECRET: "secret-token"
                   ADMIN_CLIENT_SECRET: "another-secret-token"
                   JWT_SECRET: "jwt-secret"
-                  POSTGRES_USER: dev
-                  POSTGRES_PASSWORD: password
-                  POSTGRES_WRITABLE_USER: dev
-                  POSTGRES_WRITABLE_PASSWORD: password
+                  RAIDHUB_INFRA_DIR: ${{ github.workspace }}/.stack/infra
+                  RAIDHUB_TEST_ALL: "1"
                   CLICKHOUSE_USER: default
                   CLICKHOUSE_PASSWORD: ""
                   BUNGIE_API_KEY: ${{ secrets.BUNGIE_API_KEY }}
@@ -59,7 +57,7 @@ jobs:
                   R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
                   R2_BUCKET: ${{ secrets.R2_BUCKET }}
 
-              run: bun test --coverage --bail=5 --timeout=20000
+              run: bun run test:db --coverage --bail=5 --timeout=20000
 
             - name: Dump services logs on failure
               if: failure()
