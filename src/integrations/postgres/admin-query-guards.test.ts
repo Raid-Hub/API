@@ -50,6 +50,17 @@ describe("admin query guards", () => {
         expect(clientStatements.at(-1)).toBe("COMMIT")
     })
 
+    test("a statement timeout is set inside the read-only transaction", async () => {
+        const { reader, clientStatements } = createFakePool()
+
+        await reader.queryRows("SELECT 1", { readOnly: true, timeoutMillis: 60000 })
+
+        expect(clientStatements.slice(0, 2)).toEqual([
+            "BEGIN READ ONLY",
+            "SET LOCAL statement_timeout = 60000"
+        ])
+    })
+
     test("aborting the signal cancels the backend running the query", async () => {
         const { reader, cancelledPids } = createFakePool()
         const controller = new AbortController()

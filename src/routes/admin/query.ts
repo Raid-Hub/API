@@ -8,6 +8,7 @@ import { z } from "zod"
 
 const EXPLAIN_PREFIX = "EXPLAIN "
 const WRAP_PREFIX = "SELECT * FROM ("
+const STATEMENT_TIMEOUT_MS = 60_000
 
 export const adminQueryRoute = new RaidHubRoute({
     isAdministratorRoute: true,
@@ -65,6 +66,7 @@ export const adminQueryRoute = new RaidHubRoute({
             prefixLength = prefix.length
             return pgReader.queryRows<T>(sql, {
                 readOnly: true,
+                timeoutMillis: STATEMENT_TIMEOUT_MS,
                 signal: req.signal,
                 singleStatement: true
             })
