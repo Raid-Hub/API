@@ -9,6 +9,9 @@ process.env.BUNGIE_API_KEY ||= "test-bungie-key"
 
 import { installBungieFetchFake } from "./test-fakes/bungie-fetch"
 import { startR2Fake } from "./test-fakes/r2-server"
+import { TestStackGuard } from "./test-stack-guard"
+
+await new TestStackGuard(process.env).enforce()
 
 installBungieFetchFake()
 

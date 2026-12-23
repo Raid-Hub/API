@@ -1,5 +1,5 @@
 import { InternalApiError } from "@/lib/utils/internal-api-client"
-import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test"
+import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test"
 import { getFloodgatesStatus } from "."
 
 describe("getFloodgatesStatus queue lookup", () => {
@@ -7,6 +7,10 @@ describe("getFloodgatesStatus queue lookup", () => {
 
     beforeEach(() => {
         spyFetch.mockReset()
+    })
+
+    afterAll(() => {
+        spyFetch.mockRestore()
     })
 
     afterEach(() => {

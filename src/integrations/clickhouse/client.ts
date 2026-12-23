@@ -64,6 +64,7 @@ let clickhouseClient: ClickHouseClient | null = null
 export const getClickhouseClient = () => {
     if (!clickhouseClient) {
         clickhouseClient = createClient({
+            url: process.env.CLICKHOUSE_URL,
             username: process.env.CLICKHOUSE_USER,
             password: process.env.CLICKHOUSE_PASSWORD,
             application: process.env.PROD ? "RaidHub-API-Prod" : "RaidHub-API-Dev",

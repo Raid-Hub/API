@@ -16,48 +16,36 @@ jobs:
         steps:
             - uses: actions/checkout@v4
             - uses: oven-sh/setup-bun@v1
-            - uses: actions/setup-go@v5
-              with:
-                  go-version: "1.25"
 
             - name: Bun Install
               run: |
                   bun install --frozen-lockfile
 
-            - name: Start pinned local services stack
-              run: bash ./.github/scripts/setup-local-services-ci.sh
+            - name: Check out pinned infra (datastore migrations)
+              run: |
+                  set -a
+                  source .github/raidhub-stack-versions.env
+                  set +a
+                  git init -q .stack/infra
+                  git -C .stack/infra remote add origin "https://github.com/${RAIDHUB_INFRA_REPO}.git"
+                  git -C .stack/infra fetch -q --depth=1 origin "${RAIDHUB_INFRA_COMMIT}"
+                  git -C .stack/infra checkout -q --detach FETCH_HEAD
 
             - name: Run Tests
               env:
                   CLIENT_SECRET: "secret-token"
                   ADMIN_CLIENT_SECRET: "another-secret-token"
                   JWT_SECRET: "jwt-secret"
-                  POSTGRES_USER: dev
-                  POSTGRES_PASSWORD: password
-                  POSTGRES_WRITABLE_USER: dev
-                  POSTGRES_WRITABLE_PASSWORD: password
-                  CLICKHOUSE_USER: default
-                  CLICKHOUSE_PASSWORD: ""
+                  RAIDHUB_INFRA_DIR: ${{ github.workspace }}/.stack/infra
+                  RAIDHUB_TEST_ALL: "1"
                   BUNGIE_API_KEY: ${{ secrets.BUNGIE_API_KEY }}
-                  RABBIT_API_USER: dev
-                  RABBIT_API_PASSWORD: password
                   R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
                   R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
                   R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
                   R2_BUCKET: ${{ secrets.R2_BUCKET }}
 
-              run: bun test --timeout=30000 --coverage
+              run: bun run test:stack --timeout=30000 --coverage
               continue-on-error: true
-
-            - name: Dump services logs on failure
-              if: failure()
-              run: |
-                  docker compose -f .stack/infra/dev-stack/compose.yml ps
-                  docker compose -f .stack/infra/dev-stack/compose.yml logs --tail=200 postgres rabbitmq clickhouse
-
-            - name: Tear down local services stack
-              if: always()
-              run: docker compose -f .stack/infra/dev-stack/compose.yml down -v
 
             - name: Upload coverage reports
               uses: actions/upload-artifact@v4

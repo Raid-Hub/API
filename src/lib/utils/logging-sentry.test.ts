@@ -14,6 +14,7 @@ describe("Logger Sentry tags", () => {
         env.SENTRY_DSN = "http://public@localhost/1"
         Sentry.init({
             dsn: env.SENTRY_DSN,
+            tracesSampleRate: 1,
             defaultIntegrations: false,
             beforeSend: event => {
                 events.push(event)
