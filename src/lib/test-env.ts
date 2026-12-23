@@ -7,8 +7,11 @@ process.env.POSTGRES_WRITABLE_USER ||= "dev"
 process.env.POSTGRES_WRITABLE_PASSWORD ||= "password"
 process.env.BUNGIE_API_KEY ||= "test-bungie-key"
 
+import { TestDatabaseGuard } from "./test-database-guard"
 import { installBungieFetchFake } from "./test-fakes/bungie-fetch"
 import { startR2Fake } from "./test-fakes/r2-server"
+
+await new TestDatabaseGuard(process.env).enforce()
 
 installBungieFetchFake()
 

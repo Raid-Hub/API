@@ -20,6 +20,7 @@
     "test:local": "bun test --bail=5 --timeout=20000",
     "verify": "bun run typecheck && bun run lint && bun run format --check && bun run test:local && bun run mcp:check",
     "db:up": "bash ./scripts/db-up.sh",
+    "test:db": "bash ./scripts/test-db.sh",
     "lint": "eslint . --ext .ts",
     "format": "prettier '**/*.{ts,json}'",
     "docs": "bun run ./open-api/generate.ts",
