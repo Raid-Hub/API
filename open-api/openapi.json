@@ -3696,6 +3696,9 @@
           "code": {
             "type": "string"
           },
+          "message": {
+            "type": "string"
+          },
           "line": {
             "type": "string"
           },
@@ -3705,7 +3708,7 @@
             "exclusiveMinimum": true
           }
         },
-        "required": ["name"]
+        "required": ["name", "message"]
       },
       "AdminReportingStandingResponse": {
         "type": "object",
@@ -9914,25 +9917,50 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "minted": {
-                      "type": "string",
-                      "format": "date-time"
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "minted": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "success": {
+                          "type": "boolean",
+                          "enum": [false]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": ["AdminQuerySyntaxError"]
+                        },
+                        "error": {
+                          "$ref": "#/components/schemas/AdminQuerySyntaxError"
+                        }
+                      },
+                      "required": ["minted", "success", "code", "error"]
                     },
-                    "success": {
-                      "type": "boolean",
-                      "enum": [false]
-                    },
-                    "code": {
-                      "type": "string",
-                      "enum": ["BodyValidationError"]
-                    },
-                    "error": {
-                      "$ref": "#/components/schemas/BodyValidationError"
+                    {
+                      "type": "object",
+                      "properties": {
+                        "minted": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "success": {
+                          "type": "boolean",
+                          "enum": [false]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": ["BodyValidationError"]
+                        },
+                        "error": {
+                          "$ref": "#/components/schemas/BodyValidationError"
+                        }
+                      },
+                      "required": ["minted", "success", "code", "error"]
                     }
-                  },
-                  "required": ["minted", "success", "code", "error"]
+                  ]
                 }
               }
             }
@@ -10042,34 +10070,6 @@
                     },
                     "error": {
                       "$ref": "#/components/schemas/InternalServerError"
-                    }
-                  },
-                  "required": ["minted", "success", "code", "error"]
-                }
-              }
-            }
-          },
-          "501": {
-            "description": "AdminQuerySyntaxError",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "minted": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "success": {
-                      "type": "boolean",
-                      "enum": [false]
-                    },
-                    "code": {
-                      "type": "string",
-                      "enum": ["AdminQuerySyntaxError"]
-                    },
-                    "error": {
-                      "$ref": "#/components/schemas/AdminQuerySyntaxError"
                     }
                   },
                   "required": ["minted", "success", "code", "error"]
