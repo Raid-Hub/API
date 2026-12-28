@@ -3,7 +3,7 @@ import { getFixturePool } from "@/lib/test-fixture-db"
 import { expectErr, expectOk } from "@/lib/test-utils"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { getTaxiAccountRoute, putTaxiAccountRoute } from "./account"
+import { deleteTaxiAccountRoute, getTaxiAccountRoute, putTaxiAccountRoute } from "./account"
 import { listTaxiAccountsRoute } from "./list"
 
 const taxi = "4611686019000000701"
@@ -116,6 +116,41 @@ describe("taxi accounts", () => {
         const row = listed.parsed.accounts.find(a => String(a.playerInfo.membershipId) === taxi)
         expect(row?.status).toBe("rejected")
         expect(row!.decidedAt!.getTime()).toBeGreaterThan(approved.decidedAt!.getTime())
+    })
+
+    test("an approved or not yet recounted account cannot be deleted, so past runs still get restored", async () => {
+        for (const status of ["approved", "rejected"] as const) {
+            await decide(status)
+
+            const result = await deleteTaxiAccountRoute.$mock({ params: { membershipId: taxi } })
+
+            expectErr(result)
+            if (result.type === "err") expect(result.code).toBe(ErrorCode.TaxiAccountInUseError)
+            expect((await account()).status).toBe(status)
+        }
+    })
+
+    test("deleting a recounted rejection removes the account from the list", async () => {
+        await decide("rejected")
+        await fixtureDb.query(
+            `UPDATE core.bot_account SET recounted_at = NOW() WHERE membership_id = $1::bigint`,
+            [taxi]
+        )
+
+        const result = await deleteTaxiAccountRoute.$mock({ params: { membershipId: taxi } })
+
+        expectOk(result)
+        expect((await account()).status).toBeNull()
+    })
+
+    test("a candidate can be deleted without being decided", async () => {
+        await fixtureDb.query(
+            `INSERT INTO core.bot_account (membership_id, status) VALUES ($1::bigint, 'candidate')`,
+            [taxi]
+        )
+
+        expectOk(await deleteTaxiAccountRoute.$mock({ params: { membershipId: taxi } }))
+        expect((await account()).status).toBeNull()
     })
 
     test("an unknown membership id cannot be registered", async () => {
