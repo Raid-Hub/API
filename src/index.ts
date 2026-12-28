@@ -39,7 +39,7 @@ if (!process.env.PROD) {
 // handle OPTIONS pre-flight requests before any other middleware
 app.options("*", (req, res) => {
     if (req.path.startsWith("/admin")) {
-        res.header("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,OPTIONS")
+        res.header("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,DELETE,OPTIONS")
     } else if (req.path.startsWith("/developer")) {
         res.header("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS")
     } else {
