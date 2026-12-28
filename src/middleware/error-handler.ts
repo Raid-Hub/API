@@ -10,6 +10,8 @@ const logger = new Logger("CATCH_ALL_ERROR_HANDLER")
 
 // This is the final middleware run, so it cannot point to next
 export const errorHandler: ErrorRequestHandler = (err: Error, req, res, __) => {
+    if (err.name === "AbortError" && res.destroyed) return
+
     if (err instanceof QueryTimeoutError) {
         const route = (res.locals as Partial<RaidHubLocals>)._routePath ?? "unmatched"
         httpErrorCounter.labels(route, ErrorCode.ServiceUnavailableError).inc()
