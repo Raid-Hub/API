@@ -235,10 +235,10 @@
         },
         "required": ["message", "retryAfterSeconds"]
       },
-      "CheatLevel": {
-        "type": "integer",
-        "enum": [0, 1, 2, 3, 4],
-        "description": "The level of cheating detected on the account.\n0: None\n1: Suspicious\n2: Moderate\n3: Extreme\n4: Blacklisted"
+      "DifficultyTier": {
+        "type": "string",
+        "enum": ["adventure", "standard", "custom"],
+        "description": "MotT difficulty tier derived at read time from instance skull_hashes and activity_feat_definition. Adventure uses fixed skulls; Custom has selected feats; Standard is Custom with no feats."
       },
       "DestinyMembershipType": {
         "type": "integer",
@@ -246,123 +246,6 @@
         "externalDocs": {
           "url": "https://bungie-net.github.io/#/components/schemas/BungieMembershipType"
         }
-      },
-      "PlayerInfo": {
-        "type": "object",
-        "properties": {
-          "membershipId": {
-            "type": "string",
-            "format": "int64"
-          },
-          "membershipType": {
-            "nullable": true,
-            "description": "The platform on which the player created their account.",
-            "$ref": "#/components/schemas/DestinyMembershipType"
-          },
-          "iconPath": {
-            "type": "string",
-            "nullable": true
-          },
-          "displayName": {
-            "type": "string",
-            "nullable": true,
-            "description": "The platform-specific display name of the player. No longer shown in-game."
-          },
-          "bungieGlobalDisplayName": {
-            "type": "string",
-            "nullable": true
-          },
-          "bungieGlobalDisplayNameCode": {
-            "type": "string",
-            "nullable": true
-          },
-          "lastSeen": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "isPrivate": {
-            "type": "boolean",
-            "description": "Whether or not the player has chosen to hide their on Bungie.net."
-          },
-          "cheatLevel": {
-            "$ref": "#/components/schemas/CheatLevel"
-          }
-        },
-        "required": [
-          "membershipId",
-          "membershipType",
-          "iconPath",
-          "displayName",
-          "bungieGlobalDisplayName",
-          "bungieGlobalDisplayNameCode",
-          "lastSeen",
-          "isPrivate",
-          "cheatLevel"
-        ],
-        "additionalProperties": false,
-        "example": {
-          "bungieGlobalDisplayName": "Newo",
-          "bungieGlobalDisplayNameCode": "9010",
-          "membershipId": "4611686018488107374",
-          "displayName": "xx_newo_xx",
-          "iconPath": "/common/destiny2_content/icons/93844c8b76ea80683a880479e3506980.jpg",
-          "membershipType": 3,
-          "lastSeen": "2021-05-01T00:00:00.000Z",
-          "isPrivate": false,
-          "cheatLevel": 0
-        }
-      },
-      "BotAccount": {
-        "type": "object",
-        "properties": {
-          "playerInfo": {
-            "$ref": "#/components/schemas/PlayerInfo"
-          },
-          "status": {
-            "type": "string",
-            "nullable": true,
-            "enum": ["candidate", "approved", "rejected"]
-          },
-          "decidedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "recountedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "runs": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "completions": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "medianSecondsPlayed": {
-            "type": "number",
-            "nullable": true
-          },
-          "affectedRuns": {
-            "type": "integer",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "playerInfo",
-          "status",
-          "decidedAt",
-          "recountedAt",
-          "runs",
-          "completions",
-          "medianSecondsPlayed",
-          "affectedRuns"
-        ]
-      },
-      "DifficultyTier": {
-        "type": "string",
-        "enum": ["adventure", "standard", "custom"],
-        "description": "MotT difficulty tier derived at read time from instance skull_hashes and activity_feat_definition. Adventure uses fixed skulls; Custom has selected feats; Standard is Custom with no feats."
       },
       "Instance": {
         "type": "object",
@@ -591,6 +474,76 @@
           "dateResolved"
         ]
       },
+      "CheatLevel": {
+        "type": "integer",
+        "enum": [0, 1, 2, 3, 4],
+        "description": "The level of cheating detected on the account.\n0: None\n1: Suspicious\n2: Moderate\n3: Extreme\n4: Blacklisted"
+      },
+      "PlayerInfo": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "format": "int64"
+          },
+          "membershipType": {
+            "nullable": true,
+            "description": "The platform on which the player created their account.",
+            "$ref": "#/components/schemas/DestinyMembershipType"
+          },
+          "iconPath": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The platform-specific display name of the player. No longer shown in-game."
+          },
+          "bungieGlobalDisplayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "bungieGlobalDisplayNameCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastSeen": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isPrivate": {
+            "type": "boolean",
+            "description": "Whether or not the player has chosen to hide their on Bungie.net."
+          },
+          "cheatLevel": {
+            "$ref": "#/components/schemas/CheatLevel"
+          }
+        },
+        "required": [
+          "membershipId",
+          "membershipType",
+          "iconPath",
+          "displayName",
+          "bungieGlobalDisplayName",
+          "bungieGlobalDisplayNameCode",
+          "lastSeen",
+          "isPrivate",
+          "cheatLevel"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "bungieGlobalDisplayName": "Newo",
+          "bungieGlobalDisplayNameCode": "9010",
+          "membershipId": "4611686018488107374",
+          "displayName": "xx_newo_xx",
+          "iconPath": "/common/destiny2_content/icons/93844c8b76ea80683a880479e3506980.jpg",
+          "membershipType": 3,
+          "lastSeen": "2021-05-01T00:00:00.000Z",
+          "isPrivate": false,
+          "cheatLevel": 0
+        }
+      },
       "CheatCheckBitmask": {
         "type": "string",
         "description": "A bitmask of flagged heuristics:\n2^0 = Manual\n2^1 = Leviathan\n2^2 = EaterOfWorlds\n2^3 = SpireOfStars\n2^4 = LastWish\n2^5 = ScourgeOfThePast\n2^6 = CrownOfSorrow\n2^7 = GardenOfSalvation\n2^8 = DeepStoneCrypt\n2^9 = VaultOfGlass\n2^10 = VowOfTheDisciple\n2^11 = KingsFall\n2^12 = RootOfNightmares\n2^13 = CrotasEnd\n2^14 = SalvationsEdge\n2^15 = Raid15\n2^16 = Raid16\n2^17 = Raid17\n2^18 = Raid18\n2^19 = Raid19\n2^20 = Raid20\n2^21 = Raid21\n2^22 = Raid22\n2^23 = Raid23\n2^24 = Raid24\n2^25 = Raid25\n2^26 = Raid26\n2^27 = Raid27\n2^28 = Raid28\n2^29 = Raid29\n2^30 = Raid30\n2^31 = Raid31\n2^32 = Raid32\n2^33 = Pantheon\n2^34 = Bit34\n2^35 = Bit35\n2^36 = Bit36\n2^37 = Bit37\n2^38 = Bit38\n2^39 = Bit39\n2^40 = Bit40\n2^41 = Bit41\n2^42 = Bit42\n2^43 = Bit43\n2^44 = Bit44\n2^45 = Bit45\n2^46 = Bit46\n2^47 = PlayerHeavyAmmoKills\n2^48 = FastLowmanCheckpoint\n2^49 = UnlikelyLowman\n2^50 = PlayerKillsShare\n2^51 = TimeDilation\n2^52 = FirstClear\n2^53 = Solo\n2^54 = TotalInstanceKills\n2^55 = TwoPlusCheaters\n2^56 = PlayerTotalKills\n2^57 = PlayerWeaponDiversity\n2^58 = PlayerSuperKills\n2^59 = PlayerGrenadeKills\n2^60 = TooFast\n2^61 = TooFewPlayersFresh\n2^62 = TooFewPlayersCheckpoint",
@@ -807,6 +760,53 @@
           "reason",
           "individualReason",
           "createdAt"
+        ]
+      },
+      "TaxiAccount": {
+        "type": "object",
+        "properties": {
+          "playerInfo": {
+            "$ref": "#/components/schemas/PlayerInfo"
+          },
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["candidate", "approved", "rejected"]
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recountedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "runs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "medianSecondsPlayed": {
+            "type": "number",
+            "nullable": true
+          },
+          "affectedRuns": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "playerInfo",
+          "status",
+          "decidedAt",
+          "recountedAt",
+          "runs",
+          "completions",
+          "medianSecondsPlayed",
+          "affectedRuns"
         ]
       },
       "ClanBasic": {
@@ -3775,13 +3775,13 @@
         },
         "required": ["name", "message"]
       },
-      "AdminBotsResponse": {
+      "AdminTaxisResponse": {
         "type": "object",
         "properties": {
           "accounts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BotAccount"
+              "$ref": "#/components/schemas/TaxiAccount"
             }
           }
         },
@@ -10157,10 +10157,10 @@
         }
       }
     },
-    "/admin/bots/": {
+    "/admin/taxis/": {
       "get": {
-        "description": "List every account in the bot registry. Requires authentication.",
-        "summary": "/admin/bots/",
+        "description": "List every account on the taxi list. Requires authentication.",
+        "summary": "/admin/taxis/",
         "security": [
           {
             "Administrator Token": []
@@ -10183,7 +10183,7 @@
                       "enum": [true]
                     },
                     "response": {
-                      "$ref": "#/components/schemas/AdminBotsResponse"
+                      "$ref": "#/components/schemas/AdminTaxisResponse"
                     }
                   },
                   "required": ["minted", "success", "response"]
@@ -10306,10 +10306,10 @@
         }
       }
     },
-    "/admin/bots/{membershipId}": {
+    "/admin/taxis/{membershipId}": {
       "get": {
-        "description": "Get one account's bot registry status and the numbers to judge it by, whether or not it is registered. Requires authentication.",
-        "summary": "/admin/bots/{membershipId}",
+        "description": "Get one account's taxi list status and the numbers to judge it by, whether or not it is registered. Requires authentication.",
+        "summary": "/admin/taxis/{membershipId}",
         "security": [
           {
             "Administrator Token": []
@@ -10345,7 +10345,7 @@
                     "response": {
                       "allOf": [
                         {
-                          "$ref": "#/components/schemas/AdminBotsResponse"
+                          "$ref": "#/components/schemas/AdminTaxisResponse"
                         },
                         {
                           "properties": {
@@ -10569,8 +10569,8 @@
         }
       },
       "put": {
-        "description": "Approve an account as a bot, or reject it, which also removes an approved one. Past runs are recounted within 20 minutes. Requires authentication.",
-        "summary": "/admin/bots/{membershipId}",
+        "description": "Approve an account as a taxi, or reject it, which also removes an approved one. Past runs are recounted within 20 minutes. Requires authentication.",
+        "summary": "/admin/taxis/{membershipId}",
         "security": [
           {
             "Administrator Token": []
@@ -10623,7 +10623,7 @@
                     "response": {
                       "allOf": [
                         {
-                          "$ref": "#/components/schemas/AdminBotsResponse"
+                          "$ref": "#/components/schemas/AdminTaxisResponse"
                         },
                         {
                           "properties": {

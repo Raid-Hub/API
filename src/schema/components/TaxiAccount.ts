@@ -3,9 +3,9 @@ import { registry } from "@/schema/registry"
 import { z } from "zod"
 import { zPlayerInfo } from "./PlayerInfo"
 
-export type BotAccount = z.input<typeof zBotAccount>
-export const zBotAccount = registry.register(
-    "BotAccount",
+export type TaxiAccount = z.input<typeof zTaxiAccount>
+export const zTaxiAccount = registry.register(
+    "TaxiAccount",
     z.object({
         playerInfo: zPlayerInfo,
         status: z.enum(["candidate", "approved", "rejected"]).nullable(),

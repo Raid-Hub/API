@@ -2,24 +2,24 @@ import { getFixturePool } from "@/lib/test-fixture-db"
 import { expectErr, expectOk } from "@/lib/test-utils"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { getBotAccountRoute, putBotAccountRoute } from "./account"
-import { listBotAccountsRoute } from "./list"
+import { getTaxiAccountRoute, putTaxiAccountRoute } from "./account"
+import { listTaxiAccountsRoute } from "./list"
 
-const bot = "4611686019000000701"
+const taxi = "4611686019000000701"
 const human = "4611686019000000702"
-const [assisted, botAlone, stayed] = ["999000000701", "999000000702", "999000000703"]
+const [assisted, taxiAlone, stayed] = ["999000000701", "999000000702", "999000000703"]
 
 const fixtureDb = getFixturePool()
 
 const clean = async () => {
-    await fixtureDb.query(`DELETE FROM core.bot_account WHERE membership_id = $1::bigint`, [bot])
+    await fixtureDb.query(`DELETE FROM core.bot_account WHERE membership_id = $1::bigint`, [taxi])
     for (const table of ["core.instance_player", "core.instance"]) {
         await fixtureDb.query(`DELETE FROM ${table} WHERE instance_id = ANY($1::bigint[])`, [
-            [assisted, botAlone, stayed]
+            [assisted, taxiAlone, stayed]
         ])
     }
     await fixtureDb.query(`DELETE FROM core.player WHERE membership_id = ANY($1::bigint[])`, [
-        [bot, human]
+        [taxi, human]
     ])
 }
 
@@ -47,7 +47,7 @@ const addRun = async (instanceId: string, players: [string, boolean, number][]) 
 
 beforeAll(async () => {
     await clean()
-    for (const membershipId of [bot, human]) {
+    for (const membershipId of [taxi, human]) {
         await fixtureDb.query(
             `INSERT INTO core.player (
                 membership_id, membership_type, icon_path, display_name,
@@ -55,35 +55,35 @@ beforeAll(async () => {
                 clears, fresh_clears, sherpas, total_time_played_seconds, sum_of_best, wfr_score,
                 cheat_level, is_private, is_whitelisted, updated_at
             ) VALUES
-            ($1::bigint, 3, NULL, 'fixture_bot', 'fixture_bot', '0701', NOW(), NOW(), 10, 10, 0, 0, NULL, 0, 0, false, false, NOW())`,
+            ($1::bigint, 3, NULL, 'fixture_taxi', 'fixture_taxi', '0701', NOW(), NOW(), 10, 10, 0, 0, NULL, 0, 0, false, false, NOW())`,
             [membershipId]
         )
     }
     await addRun(assisted, [
         [human, true, 900],
-        [bot, false, 19]
+        [taxi, false, 19]
     ])
-    await addRun(botAlone, [[bot, false, 19]])
+    await addRun(taxiAlone, [[taxi, false, 19]])
     await addRun(stayed, [
         [human, true, 900],
-        [bot, true, 600]
+        [taxi, true, 600]
     ])
 })
 
 afterAll(clean)
 
 const account = async () => {
-    const result = await getBotAccountRoute.$mock({ params: { membershipId: bot } })
+    const result = await getTaxiAccountRoute.$mock({ params: { membershipId: taxi } })
     expectOk(result)
     if (result.type !== "ok") throw new Error("lookup failed")
     return result.parsed
 }
 
 const decide = async (status: "approved" | "rejected") => {
-    expectOk(await putBotAccountRoute.$mock({ params: { membershipId: bot }, body: { status } }))
+    expectOk(await putTaxiAccountRoute.$mock({ params: { membershipId: taxi }, body: { status } }))
 }
 
-describe("bot accounts", () => {
+describe("taxi accounts", () => {
     test("an unregistered account shows its numbers and only the runs whose team size would change", async () => {
         const preview = await account()
 
@@ -102,16 +102,16 @@ describe("bot accounts", () => {
         expect(approved.status).toBe("approved")
 
         await decide("rejected")
-        const listed = await listBotAccountsRoute.$mock()
+        const listed = await listTaxiAccountsRoute.$mock()
         expectOk(listed)
         if (listed.type !== "ok") return
-        const row = listed.parsed.accounts.find(a => String(a.playerInfo.membershipId) === bot)
+        const row = listed.parsed.accounts.find(a => String(a.playerInfo.membershipId) === taxi)
         expect(row?.status).toBe("rejected")
         expect(row!.decidedAt!.getTime()).toBeGreaterThan(approved.decidedAt!.getTime())
     })
 
     test("an unknown membership id cannot be registered", async () => {
-        const result = await putBotAccountRoute.$mock({
+        const result = await putTaxiAccountRoute.$mock({
             params: { membershipId: "1111111111111111111" },
             body: { status: "approved" }
         })

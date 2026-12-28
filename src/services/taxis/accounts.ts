@@ -1,16 +1,19 @@
 import { pgAdmin, pgReader } from "@/integrations/postgres"
-import { BotAccount } from "@/schema/components/BotAccount"
 import { PlayerInfo } from "@/schema/components/PlayerInfo"
+import { TaxiAccount } from "@/schema/components/TaxiAccount"
 import { getPlayer } from "@/services/player"
 
 // Must match shuttleCutoffSeconds in Services lib/services/bots, which does the recount.
-const SHUTTLE_CUTOFF_SECONDS = 60
+const TAXI_CUTOFF_SECONDS = 60
 
-type BotRecord = Pick<BotAccount, "status" | "decidedAt" | "recountedAt">
-type BotActivity = Pick<BotAccount, "runs" | "completions" | "medianSecondsPlayed" | "affectedRuns">
+type TaxiRecord = Pick<TaxiAccount, "status" | "decidedAt" | "recountedAt">
+type TaxiActivity = Pick<
+    TaxiAccount,
+    "runs" | "completions" | "medianSecondsPlayed" | "affectedRuns"
+>
 
 const getRecord = async (membershipId: bigint | string) => {
-    return await pgReader.queryRow<BotRecord>(
+    return await pgReader.queryRow<TaxiRecord>(
         `SELECT status, decided_at AS "decidedAt", recounted_at AS "recountedAt"
         FROM core.bot_account
         WHERE membership_id = $1::bigint`,
@@ -20,7 +23,7 @@ const getRecord = async (membershipId: bigint | string) => {
 
 // A run is affected when the account left it early and someone else in it still counts.
 const getActivity = async (membershipId: bigint | string) => {
-    return await pgReader.queryRow<BotActivity>(
+    return await pgReader.queryRow<TaxiActivity>(
         `SELECT
             COUNT(*)::int AS "runs",
             COUNT(*) FILTER (WHERE me.completed)::int AS "completions",
@@ -44,11 +47,11 @@ const getActivity = async (membershipId: bigint | string) => {
             )::int AS "affectedRuns"
         FROM core.instance_player me
         WHERE me.membership_id = $1::bigint`,
-        { params: [membershipId, SHUTTLE_CUTOFF_SECONDS] }
+        { params: [membershipId, TAXI_CUTOFF_SECONDS] }
     )
 }
 
-const describeAccount = async (playerInfo: PlayerInfo): Promise<BotAccount> => {
+const describeAccount = async (playerInfo: PlayerInfo): Promise<TaxiAccount> => {
     const [record, activity] = await Promise.all([
         getRecord(playerInfo.membershipId),
         getActivity(playerInfo.membershipId)
@@ -63,27 +66,27 @@ const describeAccount = async (playerInfo: PlayerInfo): Promise<BotAccount> => {
     }
 }
 
-export const getBotAccount = async (membershipId: bigint | string) => {
+export const getTaxiAccount = async (membershipId: bigint | string) => {
     const player = await getPlayer(membershipId)
     return player ? await describeAccount(player) : null
 }
 
-export const listBotAccounts = async () => {
+export const listTaxiAccounts = async () => {
     const rows = await pgReader.queryRows<{ membershipId: string }>(
         `SELECT membership_id::text AS "membershipId"
         FROM core.bot_account
         ORDER BY decided_at DESC NULLS FIRST, created_at DESC`
     )
-    const accounts = await Promise.all(rows.map(row => getBotAccount(row.membershipId)))
-    return accounts.filter((account): account is BotAccount => account !== null)
+    const accounts = await Promise.all(rows.map(row => getTaxiAccount(row.membershipId)))
+    return accounts.filter((account): account is TaxiAccount => account !== null)
 }
 
 // Rows are never deleted: the recount restores past runs only for a decided row.
-export const decideBotAccount = async (data: {
+export const decideTaxiAccount = async (data: {
     membershipId: bigint | string
     status: "approved" | "rejected"
     decidedBy: string | null
-    evidence: BotActivity
+    evidence: TaxiActivity
 }) => {
     const stmnt = await pgAdmin.prepare(`
         INSERT INTO core.bot_account (membership_id, status, decided_by, decided_at, evidence)

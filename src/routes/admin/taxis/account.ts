@@ -1,9 +1,9 @@
 import { RaidHubRoute } from "@/core/RaidHubRoute"
-import { zBotAccount } from "@/schema/components/BotAccount"
+import { zTaxiAccount } from "@/schema/components/TaxiAccount"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { zBigIntString } from "@/schema/input"
 import { zInt64 } from "@/schema/output"
-import { decideBotAccount, getBotAccount } from "@/services/bots/accounts"
+import { decideTaxiAccount, getTaxiAccount } from "@/services/taxis/accounts"
 import { z } from "zod"
 
 const playerNotFound = {
@@ -14,21 +14,21 @@ const playerNotFound = {
     })
 } as const
 
-export const getBotAccountRoute = new RaidHubRoute({
+export const getTaxiAccountRoute = new RaidHubRoute({
     isAdministratorRoute: true,
     method: "get",
     description:
-        "Get one account's bot registry status and the numbers to judge it by, whether or not it is registered. Requires authentication.",
+        "Get one account's taxi list status and the numbers to judge it by, whether or not it is registered. Requires authentication.",
     params: z.object({
         membershipId: zBigIntString()
     }),
     response: {
-        success: { statusCode: 200, schema: zBotAccount },
+        success: { statusCode: 200, schema: zTaxiAccount },
         errors: [playerNotFound]
     },
     async handler(req) {
         const membershipId = req.params.membershipId
-        const account = await getBotAccount(membershipId)
+        const account = await getTaxiAccount(membershipId)
 
         return account
             ? RaidHubRoute.ok(account)
@@ -36,13 +36,13 @@ export const getBotAccountRoute = new RaidHubRoute({
     }
 })
 
-export const putBotAccountRoute = new RaidHubRoute({
+export const putTaxiAccountRoute = new RaidHubRoute({
     isAdministratorRoute: true,
     method: "put",
     description:
-        "Approve an account as a bot, or reject it, which also removes an approved one. Past runs are recounted within 20 minutes. Requires authentication.",
+        "Approve an account as a taxi, or reject it, which also removes an approved one. Past runs are recounted within 20 minutes. Requires authentication.",
     audit: {
-        action: "bots.account.decide"
+        action: "taxis.account.decide"
     },
     params: z.object({
         membershipId: zBigIntString()
@@ -51,25 +51,25 @@ export const putBotAccountRoute = new RaidHubRoute({
         status: z.enum(["approved", "rejected"])
     }),
     response: {
-        success: { statusCode: 200, schema: zBotAccount },
+        success: { statusCode: 200, schema: zTaxiAccount },
         errors: [playerNotFound]
     },
     async handler(req) {
         const membershipId = req.params.membershipId
-        const account = await getBotAccount(membershipId)
+        const account = await getTaxiAccount(membershipId)
 
         if (!account) {
             return RaidHubRoute.fail(ErrorCode.PlayerNotFoundError, { membershipId })
         }
 
         const { runs, completions, medianSecondsPlayed, affectedRuns } = account
-        await decideBotAccount({
+        await decideTaxiAccount({
             membershipId,
             status: req.body.status,
             decidedBy: req.auth?.bungieMembershipId ?? req.auth?.clientId ?? null,
             evidence: { runs, completions, medianSecondsPlayed, affectedRuns }
         })
 
-        return RaidHubRoute.ok((await getBotAccount(membershipId))!)
+        return RaidHubRoute.ok((await getTaxiAccount(membershipId))!)
     }
 })
