@@ -10159,7 +10159,7 @@
     },
     "/admin/taxis/": {
       "get": {
-        "description": "List every account on the taxi list. Requires authentication.",
+        "description": "List every account on the taxi list. Numbers cover the last 30 days. Requires authentication.",
         "summary": "/admin/taxis/",
         "security": [
           {
@@ -10308,7 +10308,7 @@
     },
     "/admin/taxis/{membershipId}": {
       "get": {
-        "description": "Get one account's taxi list status and the numbers to judge it by, whether or not it is registered. Requires authentication.",
+        "description": "Get one account's taxi list status and its numbers from the last 30 days, whether or not it is registered. Requires authentication.",
         "summary": "/admin/taxis/{membershipId}",
         "security": [
           {

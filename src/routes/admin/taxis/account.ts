@@ -18,7 +18,7 @@ export const getTaxiAccountRoute = new RaidHubRoute({
     isAdministratorRoute: true,
     method: "get",
     description:
-        "Get one account's taxi list status and the numbers to judge it by, whether or not it is registered. Requires authentication.",
+        "Get one account's taxi list status and its numbers from the last 30 days, whether or not it is registered. Requires authentication.",
     params: z.object({
         membershipId: zBigIntString()
     }),

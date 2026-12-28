@@ -1,3 +1,4 @@
+import { getClickhouseClient } from "@/integrations/clickhouse/client"
 import { getFixturePool } from "@/lib/test-fixture-db"
 import { expectErr, expectOk } from "@/lib/test-utils"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
@@ -7,42 +8,46 @@ import { listTaxiAccountsRoute } from "./list"
 
 const taxi = "4611686019000000701"
 const human = "4611686019000000702"
-const [assisted, taxiAlone, stayed] = ["999000000701", "999000000702", "999000000703"]
+const [assisted, taxiAlone, stayed, longAgo] = [
+    "999000000701",
+    "999000000702",
+    "999000000703",
+    "999000000704"
+]
 
 const fixtureDb = getFixturePool()
 
 const clean = async () => {
     await fixtureDb.query(`DELETE FROM core.bot_account WHERE membership_id = $1::bigint`, [taxi])
-    for (const table of ["core.instance_player", "core.instance"]) {
-        await fixtureDb.query(`DELETE FROM ${table} WHERE instance_id = ANY($1::bigint[])`, [
-            [assisted, taxiAlone, stayed]
-        ])
-    }
+    await getClickhouseClient().command({
+        query: `DELETE FROM instance WHERE instance_id IN (${[assisted, taxiAlone, stayed, longAgo]})`
+    })
     await fixtureDb.query(`DELETE FROM core.player WHERE membership_id = ANY($1::bigint[])`, [
         [taxi, human]
     ])
 }
 
-const addRun = async (instanceId: string, players: [string, boolean, number][]) => {
-    await fixtureDb.query(
-        `INSERT INTO core.instance (
-            instance_id, hash, score, flawless, completed, fresh, player_count, date_started, date_completed, duration, platform_type, is_whitelisted, skull_hashes
-        )
-        SELECT
-            $1::bigint, av.hash, 0, false, true, true, $2, NOW() - INTERVAL '20 minutes', NOW() - INTERVAL '5 minutes', 900, 3, false, ARRAY[]::bigint[]
-        FROM definitions.activity_version av
-        ORDER BY av.hash
-        LIMIT 1`,
-        [instanceId, players.length]
-    )
-    for (const [membershipId, completed, seconds] of players) {
-        await fixtureDb.query(
-            `INSERT INTO core.instance_player (
-                instance_id, membership_id, completed, time_played_seconds, sherpas, is_first_clear
-            ) VALUES ($1::bigint, $2::bigint, $3, $4, 0, false)`,
-            [instanceId, membershipId, completed, seconds]
-        )
-    }
+const addRun = async (instanceId: string, players: [string, boolean, number][], daysAgo = 1) => {
+    const completedAt = new Date(Date.now() - daysAgo * 86_400_000)
+        .toISOString()
+        .slice(0, 19)
+        .replace("T", " ")
+    await getClickhouseClient().insert({
+        table: "instance",
+        format: "JSONEachRow",
+        values: [
+            {
+                instance_id: instanceId,
+                date_started: completedAt,
+                date_completed: completedAt,
+                players: players.map(([membershipId, completed, seconds]) => ({
+                    membership_id: membershipId,
+                    completed: Number(completed),
+                    time_played_seconds: seconds
+                }))
+            }
+        ]
+    })
 }
 
 beforeAll(async () => {
@@ -64,6 +69,9 @@ beforeAll(async () => {
         [taxi, false, 19]
     ])
     await addRun(taxiAlone, [[taxi, false, 19]])
+    // ClickHouse can hold a run twice until it merges the parts.
+    await addRun(taxiAlone, [[taxi, false, 19]])
+    await addRun(longAgo, [[taxi, false, 19]], 45)
     await addRun(stayed, [
         [human, true, 900],
         [taxi, true, 600]
@@ -84,7 +92,7 @@ const decide = async (status: "approved" | "rejected") => {
 }
 
 describe("taxi accounts", () => {
-    test("an unregistered account shows its numbers and only the runs whose team size would change", async () => {
+    test("an unregistered account shows its last 30 days and only the runs whose team size would change", async () => {
         const preview = await account()
 
         expect(preview.status).toBeNull()
