@@ -124,7 +124,16 @@ export async function getInstances({
     params.push(count)
 
     const rows = await pgReader.queryRows<Omit<InstanceWithPlayers, "difficultyTier">>(
-        `WITH _player_instances AS (${playerStmnts.join(" INTERSECT ")}) 
+        `WITH _player_instances AS (${playerStmnts.join(" INTERSECT ")}),
+        _page AS (
+            SELECT instance.instance_id
+            FROM _player_instances
+            INNER JOIN instance USING (instance_id)
+            INNER JOIN activity_version av USING (hash)
+            WHERE ${conditions.join(" AND ")}
+            ORDER BY instance.date_completed DESC
+            LIMIT $${params.length}
+        )
         SELECT
             instance.instance_id AS "instanceId",
             instance.hash AS "hash",
@@ -155,7 +164,7 @@ export async function getInstances({
             (b.instance_id IS NOT NULL AND NOT COALESCE(instance.is_whitelisted, false)) AS "isBlacklisted",
             ${SQL_IS_PANTHEON} AS "isPantheon",
             "_lateral".players AS "players"
-        FROM _player_instances
+        FROM _page
         INNER JOIN instance USING (instance_id)
         INNER JOIN activity_version av USING (hash)
         INNER JOIN activity_definition ON activity_definition.id = av.activity_id
@@ -181,14 +190,11 @@ export async function getInstances({
                     )
                     ORDER BY instance_player.completed DESC, instance_player.time_played_seconds DESC
                 ) as "players"
-            FROM _player_instances _pi2
-            INNER JOIN instance_player USING (instance_id)
+            FROM instance_player
             INNER JOIN player USING (membership_id)
-            WHERE _player_instances.instance_id = _pi2.instance_id
+            WHERE instance_player.instance_id = _page.instance_id
         ) as "_lateral" ON true
-        WHERE ${conditions.join(" AND ")}
         ORDER BY instance.date_completed DESC
-        LIMIT $${params.length}
         `,
         {
             params,
