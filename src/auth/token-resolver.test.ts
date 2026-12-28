@@ -273,6 +273,40 @@ describe("access to a private player", () => {
     })
 })
 
+describe("key management permission", () => {
+    const scopesFor = async (token: string) =>
+        (await resolverWithAuthService().resolve(bearer(token)))?.scopes
+
+    test("comes from raidhub:keys, not from the other person scopes", async () => {
+        expect(await scopesFor(await mint({ claims: { scope: "raidhub:keys" } }))).toContain(
+            "keys:manage"
+        )
+        expect(await scopesFor(await mint())).not.toContain("keys:manage")
+    })
+
+    test("is never given to a client, which has no person whose keys it could manage", async () => {
+        const token = await mint({
+            subject: CLIENT_ID,
+            claims: {
+                scope: "raidhub:keys",
+                client_id: CLIENT_ID,
+                role: undefined,
+                bungieMembershipIds: undefined,
+                destinyMembershipIds: undefined
+            }
+        })
+        expect(await scopesFor(token)).not.toContain("keys:manage")
+    })
+
+    test("stays with legacy website tokens, so the site's key page keeps working", async () => {
+        const token = generateJWT(
+            { isAdmin: false, bungieMembershipId: "77", destinyMembershipIds: [] },
+            600
+        )
+        expect(await scopesFor(token)).toContain("keys:manage")
+    })
+})
+
 describe("configuration", () => {
     test("the auth service is off when neither variable is set", () => {
         expect(AuthServiceTokenVerifier.fromEnv({})).toBeNull()

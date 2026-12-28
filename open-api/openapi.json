@@ -9251,7 +9251,7 @@
     },
     "/developer/keys": {
       "get": {
-        "description": "List the API keys owned by the signed-in user. Key values are never returned after creation. Requires a user token.",
+        "description": "List the API keys owned by the signed-in user. Key values are never returned after creation. Requires a user token with the raidhub:keys scope.",
         "summary": "/developer/keys",
         "responses": {
           "200": {
@@ -9393,7 +9393,7 @@
         }
       },
       "post": {
-        "description": "Create an API key for the signed-in user. The key value is returned once and cannot be retrieved again. Each user may hold 3 active keys. Requires a user token.",
+        "description": "Create an API key for the signed-in user. The key value is returned once and cannot be retrieved again. Each user may hold 3 active keys. Requires a user token with the raidhub:keys scope.",
         "summary": "/developer/keys",
         "requestBody": {
           "required": true,
@@ -9653,7 +9653,7 @@
     },
     "/developer/keys/{keyId}": {
       "delete": {
-        "description": "Revoke one of the signed-in user's API keys. Takes effect within a minute. Requires a user token.",
+        "description": "Revoke one of the signed-in user's API keys. Takes effect within a minute. Requires a user token with the raidhub:keys scope.",
         "summary": "/developer/keys/{keyId}",
         "parameters": [
           {

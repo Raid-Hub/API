@@ -30,13 +30,13 @@ const forbidden = {
 export const listDeveloperKeysRoute = new RaidHubRoute({
     method: "get",
     description:
-        "List the API keys owned by the signed-in user. Key values are never returned after creation. Requires a user token.",
+        "List the API keys owned by the signed-in user. Key values are never returned after creation. Requires a user token with the raidhub:keys scope.",
     response: {
         success: { statusCode: 200, schema: z.object({ keys: z.array(zDeveloperKey) }) },
         errors: [forbidden]
     },
     async handler(req) {
-        if (!req.auth?.bungieMembershipId) {
+        if (!req.auth?.scopes.includes("keys:manage") || !req.auth.bungieMembershipId) {
             return RaidHubRoute.fail(ErrorCode.InsufficientPermissionsError, {
                 message: "Forbidden" as const
             })
@@ -47,7 +47,7 @@ export const listDeveloperKeysRoute = new RaidHubRoute({
 
 export const createDeveloperKeyRoute = new RaidHubRoute({
     method: "post",
-    description: `Create an API key for the signed-in user. The key value is returned once and cannot be retrieved again. Each user may hold ${MAX_ACTIVE_KEYS_PER_OWNER} active keys. Requires a user token.`,
+    description: `Create an API key for the signed-in user. The key value is returned once and cannot be retrieved again. Each user may hold ${MAX_ACTIVE_KEYS_PER_OWNER} active keys. Requires a user token with the raidhub:keys scope.`,
     body: z.object({ name: z.string().trim().min(1).max(60) }),
     response: {
         success: {
@@ -64,7 +64,7 @@ export const createDeveloperKeyRoute = new RaidHubRoute({
         ] as const
     },
     async handler(req) {
-        if (!req.auth?.bungieMembershipId) {
+        if (!req.auth?.scopes.includes("keys:manage") || !req.auth.bungieMembershipId) {
             return RaidHubRoute.fail(ErrorCode.InsufficientPermissionsError, {
                 message: "Forbidden" as const
             })
@@ -88,7 +88,7 @@ export const createDeveloperKeyRoute = new RaidHubRoute({
 export const revokeDeveloperKeyRoute = new RaidHubRoute({
     method: "delete",
     description:
-        "Revoke one of the signed-in user's API keys. Takes effect within a minute. Requires a user token.",
+        "Revoke one of the signed-in user's API keys. Takes effect within a minute. Requires a user token with the raidhub:keys scope.",
     params: z.object({ keyId: z.string().regex(/^\d{1,18}$/) }).strict(),
     response: {
         success: { statusCode: 200, schema: z.object({ revoked: z.literal(true) }) },
@@ -102,7 +102,7 @@ export const revokeDeveloperKeyRoute = new RaidHubRoute({
         ] as const
     },
     async handler(req) {
-        if (!req.auth?.bungieMembershipId) {
+        if (!req.auth?.scopes.includes("keys:manage") || !req.auth.bungieMembershipId) {
             return RaidHubRoute.fail(ErrorCode.InsufficientPermissionsError, {
                 message: "Forbidden" as const
             })
