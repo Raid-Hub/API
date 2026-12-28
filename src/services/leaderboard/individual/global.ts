@@ -3,6 +3,7 @@ import { QueryBudgetMs } from "@/integrations/postgres/budgets"
 import { convertStringToBigInt, convertStringToDate } from "@/integrations/postgres/transformer"
 import { IndividualLeaderboardEntry } from "@/schema/components/LeaderboardData"
 import { IndividualGlobalLeaderboardCategory } from "@/schema/params/IndividualGlobalLeaderboardCategory"
+import { sqlIsApprovedTaxi } from "@/services/taxis/exclusion"
 
 const categoryMap = {
     clears: "clears",
@@ -52,7 +53,8 @@ export const getIndividualGlobalLeaderboard = async ({
                 'bungieGlobalDisplayNameCode', bungie_global_display_name_code,
                 'lastSeen', last_seen,
                 'isPrivate', is_private,
-                'cheatLevel', cheat_level
+                'cheatLevel', cheat_level,
+                'isTaxi', ${sqlIsApprovedTaxi("player.membership_id")}
             ) as "playerInfo"
         FROM individual_global_leaderboard
         JOIN player USING (membership_id)

@@ -1,6 +1,7 @@
 import { pgReader } from "@/integrations/postgres"
 import { convertStringToBigInt, convertStringToDate } from "@/integrations/postgres/transformer"
 import { Teammate } from "@/schema/components/Teammate"
+import { sqlIsApprovedTaxi, sqlIsExcludedTaxi } from "@/services/taxis/exclusion"
 
 export const getTeammates = async (membershipId: bigint | string, { count }: { count: number }) => {
     return await pgReader.queryRows<Teammate>(
@@ -18,6 +19,7 @@ export const getTeammates = async (membershipId: bigint | string, { count }: { c
             FROM self
             JOIN instance_player AS teammate USING (instance_id)
             WHERE membership_id <> $1::bigint
+                AND NOT ${sqlIsExcludedTaxi("teammate")}
             GROUP BY (membership_id)
             ORDER BY clears DESC, time_played DESC
             LIMIT $2
@@ -35,7 +37,8 @@ export const getTeammates = async (membershipId: bigint | string, { count }: { c
                 'bungieGlobalDisplayNameCode', "bungie_global_display_name_code", 
                 'lastSeen', "last_seen",
                 'isPrivate', "is_private",
-                'cheatLevel', cheat_level
+                'cheatLevel', cheat_level,
+                'isTaxi', ${sqlIsApprovedTaxi("player.membership_id")}
             ) AS "playerInfo"
         FROM agg_data
         JOIN player USING (membership_id);`,
