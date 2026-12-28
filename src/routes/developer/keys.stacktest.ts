@@ -1,6 +1,7 @@
 import { PostgresKeyDirectory } from "@/auth/api-key-directory"
 import { generateJWT } from "@/auth/jwt"
 import { pgAdmin, pgReader } from "@/integrations/postgres"
+import { authServiceToken } from "@/lib/test-fakes/auth-service"
 import { expectErr, expectOk } from "@/lib/test-utils"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { afterAll, describe, expect, test } from "bun:test"
@@ -8,6 +9,7 @@ import { createDeveloperKeyRoute, listDeveloperKeysRoute, revokeDeveloperKeyRout
 
 const owner = "4611686019000000901"
 const otherOwner = "4611686019000000902"
+const appUser = "4611686019000000903"
 
 const as = (bungieMembershipId: string) => ({
     authorization: `Bearer ${generateJWT({ isAdmin: false, bungieMembershipId, destinyMembershipIds: [] }, 600)}`
@@ -15,9 +17,9 @@ const as = (bungieMembershipId: string) => ({
 
 afterAll(async () => {
     await pgAdmin.queryRow(
-        "DELETE FROM api_access.consumer WHERE owner_membership_id IN ($1::bigint, $2::bigint)",
+        "DELETE FROM api_access.consumer WHERE owner_membership_id IN ($1::bigint, $2::bigint, $3::bigint)",
         {
-            params: [owner, otherOwner]
+            params: [owner, otherOwner, appUser]
         }
     )
 })
@@ -27,6 +29,45 @@ describe("developer keys without a token", () => {
         expectErr(await listDeveloperKeysRoute.$mock())
         expectErr(await createDeveloperKeyRoute.$mock({ body: { name: "x" } }))
         expectErr(await revokeDeveloperKeyRoute.$mock({ params: { keyId: "1" } }))
+    })
+})
+
+const withScope = async (scope: string) => ({
+    authorization: `Bearer ${await authServiceToken({ bungieMembershipId: appUser, scope })}`
+})
+
+describe("developer keys with an auth service token", () => {
+    test("an app the person approved without raidhub:keys cannot list, create or revoke their keys", async () => {
+        const headers = await withScope("raidhub:read raidhub:player")
+
+        for (const result of [
+            await listDeveloperKeysRoute.$mock({ headers }),
+            await createDeveloperKeyRoute.$mock({ headers, body: { name: "uninvited" } }),
+            await revokeDeveloperKeyRoute.$mock({ headers, params: { keyId: "1" } })
+        ]) {
+            expectErr(result)
+            if (result.type === "err") {
+                expect(result.code).toBe(ErrorCode.InsufficientPermissionsError)
+            }
+        }
+    })
+
+    test("a token with raidhub:keys can create, list and revoke", async () => {
+        const headers = await withScope("raidhub:read raidhub:keys")
+
+        const created = await createDeveloperKeyRoute.$mock({ headers, body: { name: "cli" } })
+        expectOk(created)
+        if (created.type !== "ok") return
+
+        const listed = await listDeveloperKeysRoute.$mock({ headers })
+        expectOk(listed)
+        if (listed.type === "ok") {
+            expect(listed.parsed.keys.map(k => k.id)).toEqual([created.parsed.id])
+        }
+
+        expectOk(
+            await revokeDeveloperKeyRoute.$mock({ headers, params: { keyId: created.parsed.id } })
+        )
     })
 })
 

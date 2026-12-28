@@ -1,4 +1,10 @@
-export const AUTH_SCOPES = ["public:read", "player:private", "admin:*", "bot:discord"] as const
+export const AUTH_SCOPES = [
+    "public:read",
+    "player:private",
+    "keys:manage",
+    "admin:*",
+    "bot:discord"
+] as const
 
 export type AuthScope = (typeof AUTH_SCOPES)[number]
 
