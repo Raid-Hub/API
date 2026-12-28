@@ -1330,9 +1330,13 @@
                 "items": {
                   "$ref": "#/components/schemas/InstanceCharacter"
                 }
+              },
+              "isExcludedTaxi": {
+                "type": "boolean",
+                "description": "True when this player is an approved taxi that left the run early. These players are not counted in playerCount; clients should hide them from the player list."
               }
             },
-            "required": ["playerInfo", "characters"],
+            "required": ["playerInfo", "characters", "isExcludedTaxi"],
             "additionalProperties": false
           }
         ]
@@ -2839,21 +2843,13 @@
                 "items": {
                   "$ref": "#/components/schemas/InstancePlayerExtended"
                 }
-              },
-              "taxis": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/PlayerInfo"
-                },
-                "description": "Approved taxi accounts that dropped into the run and left early. They are not in players or playerCount."
               }
             },
             "required": [
               "leaderboardRank",
               "isGauntletRace",
               "metadata",
-              "players",
-              "taxis"
+              "players"
             ],
             "additionalProperties": false
           }

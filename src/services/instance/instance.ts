@@ -78,9 +78,7 @@ export async function getInstanceExtended(
 ): Promise<InstanceExtended | null> {
     const instanceQuery = getInstance(instanceId)
     const leaderboardEntryPromise = getLeaderboardEntryForInstance(instanceId)
-    const instancePlayersPromise = pgReader.queryRows<
-        InstancePlayerExtended & { isExcludedTaxi: boolean }
-    >(
+    const instancePlayersPromise = pgReader.queryRows<InstancePlayerExtended>(
         `
         SELECT 
             completed as "completed",
@@ -175,18 +173,15 @@ export async function getInstanceExtended(
 
         const leaderboardEntry = await leaderboardEntryPromise
         const rows = await instancePlayersPromise
-        // A run that holds only taxis keeps them, so it never has an empty team.
-        const onlyTaxis = rows.every(row => row.isExcludedTaxi)
+        // A run that holds only taxis keeps them visible, so clients never show an empty team.
+        const onlyTaxis = rows.length > 0 && rows.every(row => row.isExcludedTaxi)
 
         return {
             ...instance,
             leaderboardRank: leaderboardEntry?.rank ?? null,
             isGauntletRace: leaderboardEntry?.isGauntletRace ?? false,
             metadata: await instanceMetadataPromise,
-            players: rows
-                .filter(row => onlyTaxis || !row.isExcludedTaxi)
-                .map(({ isExcludedTaxi: _, ...player }) => player),
-            taxis: rows.filter(row => !onlyTaxis && row.isExcludedTaxi).map(row => row.playerInfo)
+            players: onlyTaxis ? rows.map(row => ({ ...row, isExcludedTaxi: false })) : rows
         }
     })
 }

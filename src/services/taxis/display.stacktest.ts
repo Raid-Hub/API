@@ -99,40 +99,38 @@ const run = async (instanceId: string) => {
     expectOk(result)
     if (result.type !== "ok") throw new Error("lookup failed")
     return {
-        players: result.parsed.players.map(p => String(p.playerInfo.membershipId)).sort(),
-        taxis: result.parsed.taxis.map(p => String(p.membershipId)),
-        playerTaxiFlags: Object.fromEntries(
-            result.parsed.players.map(p => [String(p.playerInfo.membershipId), p.playerInfo.isTaxi])
-        ),
-        taxiFlags: result.parsed.taxis.map(p => p.isTaxi)
+        players: result.parsed.players
+            .map(p => ({
+                membershipId: String(p.playerInfo.membershipId),
+                isTaxi: p.playerInfo.isTaxi,
+                isExcludedTaxi: p.isExcludedTaxi
+            }))
+            .sort((a, b) => a.membershipId.localeCompare(b.membershipId))
     }
 }
 
 describe("approved taxis", () => {
-    test("one that left early is named apart from the players", async () => {
+    test("one that left early stays in players and is flagged", async () => {
         expect(await run(assisted)).toEqual({
-            players: [human],
-            taxis: [taxi],
-            playerTaxiFlags: { [human]: false },
-            taxiFlags: [true]
+            players: [
+                { membershipId: taxi, isTaxi: true, isExcludedTaxi: true },
+                { membershipId: human, isTaxi: false, isExcludedTaxi: false }
+            ]
         })
     })
 
     test("one that stayed past the cut-off is still a player", async () => {
         expect(await run(stayed)).toEqual({
-            players: [taxi, human].sort(),
-            taxis: [],
-            playerTaxiFlags: { [taxi]: true, [human]: false },
-            taxiFlags: []
+            players: [
+                { membershipId: taxi, isTaxi: true, isExcludedTaxi: false },
+                { membershipId: human, isTaxi: false, isExcludedTaxi: false }
+            ]
         })
     })
 
     test("a run holding only taxis keeps them as players", async () => {
         expect(await run(taxiAlone)).toEqual({
-            players: [taxi],
-            taxis: [],
-            playerTaxiFlags: { [taxi]: true },
-            taxiFlags: []
+            players: [{ membershipId: taxi, isTaxi: true, isExcludedTaxi: false }]
         })
     })
 
