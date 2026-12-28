@@ -19,14 +19,14 @@ export const getRollingWeaponMeta = async ({
         },
         query: `SELECT
                     wd.slot,
-                    min(wd.hash)::UInt32 AS hash,
+                    wd.canonical_hash::UInt32 AS hash,
                     SUM(wm.usage_count)::Int AS totalUsage,
                     SUM(wm.kill_count)::Int AS totalKills,
                     SUM(wm.precision_kill_count)::Int AS totalPrecisionKills
                 FROM weapon_meta_by_hour AS wm
                 INNER JOIN weapon_definition AS wd ON wm.weapon_hash = wd.hash
                 WHERE wm.hour BETWEEN toStartOfHour(now() - INTERVAL 1 WEEK) AND toStartOfHour(now())
-                GROUP BY wd.slot, wd.name, wd.icon_path
+                GROUP BY wd.slot, wd.canonical_hash
                 ORDER BY wd.slot, {sortColumn:Identifier} DESC
                 LIMIT {count:Int} BY wd.slot;`
     })

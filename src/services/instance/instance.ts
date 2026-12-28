@@ -125,14 +125,18 @@ export async function getInstanceExtended(
                         JSONB_AGG(
                             JSONB_BUILD_OBJECT(
                                 'weaponHash', w."weapon_hash", 
+                                'canonicalWeaponHash', w."canonical_hash", 
                                 'kills', w."kills"::int, 
                                 'precisionKills', w."precision_kills"::int
                             )
                         ), '[]'::jsonb
                     ) AS "weapons_json"
                     FROM (
-                        SELECT "weapon_hash", "kills", "precision_kills"
+                        SELECT "weapon_hash", "kills", "precision_kills",
+                            -- a weapon newer than the last manifest refresh has no definition yet
+                            COALESCE("canonical_hash", "weapon_hash") AS "canonical_hash"
                         FROM "instance_character_weapon"
+                        LEFT JOIN "definitions"."weapon_definition" "wd" ON "wd"."hash" = "weapon_hash"
                         WHERE "character_id" = "ac"."character_id"
                             AND "membership_id" = "ac"."membership_id" 
                             AND "instance_id" = "ac"."instance_id"

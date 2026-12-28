@@ -15,6 +15,9 @@ const fixtureDb = getFixturePool()
 const fixtureInstanceId = "999000000701"
 const fixtureMembershipId = "4611686019000000701"
 const fixtureCharacterId = "999070199901"
+const fixtureCanonicalWeapon = 4290000101
+const fixtureVariantWeapon = 4290000102
+const fixtureUndefinedWeapon = 4290000103
 let fixtureHashForMetadata: string
 
 beforeAll(async () => {
@@ -94,9 +97,38 @@ beforeAll(async () => {
         ) VALUES ($1::bigint, $2::bigint, $3::bigint, 1, 1, true, 0, 0, 0, 0, 0, 0, 0, 0, 300, 0)`,
         [fixtureInstanceId, fixtureMembershipId, fixtureCharacterId]
     )
+
+    await fixtureDb.query(
+        `DELETE FROM definitions.weapon_definition WHERE canonical_hash = $1::bigint`,
+        [fixtureCanonicalWeapon]
+    )
+    await fixtureDb.query(
+        `INSERT INTO definitions.weapon_definition
+            (hash, name, icon_path, weapon_type, element, slot, ammo_type, rarity, canonical_hash)
+        VALUES ($1::bigint, 'Fixture Launcher', '/holofoil.jpg', 'Grenade Launcher', 'Kinetic', 'Kinetic', 'Special', 'Legendary', $2::bigint)`,
+        [fixtureVariantWeapon, fixtureCanonicalWeapon]
+    )
+    await fixtureDb.query(
+        `INSERT INTO extended.instance_character_weapon (
+            instance_id, membership_id, character_id, weapon_hash, kills, precision_kills
+        ) VALUES
+        ($1::bigint, $2::bigint, $3::bigint, $4::bigint, 2, 0),
+        ($1::bigint, $2::bigint, $3::bigint, $5::bigint, 1, 0)`,
+        [
+            fixtureInstanceId,
+            fixtureMembershipId,
+            fixtureCharacterId,
+            fixtureVariantWeapon,
+            fixtureUndefinedWeapon
+        ]
+    )
 })
 
 afterAll(async () => {
+    await fixtureDb.query(
+        `DELETE FROM definitions.weapon_definition WHERE canonical_hash = $1::bigint`,
+        [fixtureCanonicalWeapon]
+    )
     await fixtureDb.query(
         `DELETE FROM extended.instance_character_weapon WHERE instance_id = $1::bigint`,
         [fixtureInstanceId]
@@ -174,6 +206,19 @@ describe("getInstanceExtended", () => {
         } else {
             expect(parsed.success).toBe(true)
         }
+    })
+})
+
+describe("getInstanceExtended weapons", () => {
+    test("names the canonical hash, or the weapon itself when it has no definition", async () => {
+        const data = await getInstanceExtended(fixtureInstanceId)
+
+        expect(
+            data!.players[0].characters[0].weapons.map(w => [w.weaponHash, w.canonicalWeaponHash])
+        ).toEqual([
+            [fixtureVariantWeapon, fixtureCanonicalWeapon],
+            [fixtureUndefinedWeapon, fixtureUndefinedWeapon]
+        ])
     })
 })
 

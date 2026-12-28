@@ -8,6 +8,7 @@ export const zInstanceCharacterWeapon = registry.register(
     z
         .object({
             weaponHash: zUInt32(),
+            canonicalWeaponHash: zUInt32(),
             kills: zWholeNumber(),
             precisionKills: zWholeNumber()
         })

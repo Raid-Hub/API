@@ -1115,6 +1115,11 @@
             "minimum": 0,
             "format": "uint32"
           },
+          "canonicalWeaponHash": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "uint32"
+          },
           "kills": {
             "type": "integer",
             "minimum": 0
@@ -1124,7 +1129,12 @@
             "minimum": 0
           }
         },
-        "required": ["weaponHash", "kills", "precisionKills"],
+        "required": [
+          "weaponHash",
+          "canonicalWeaponHash",
+          "kills",
+          "precisionKills"
+        ],
         "additionalProperties": false
       },
       "InstanceCharacter": {
