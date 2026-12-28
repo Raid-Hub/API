@@ -235,10 +235,10 @@
         },
         "required": ["message", "retryAfterSeconds"]
       },
-      "DifficultyTier": {
-        "type": "string",
-        "enum": ["adventure", "standard", "custom"],
-        "description": "MotT difficulty tier derived at read time from instance skull_hashes and activity_feat_definition. Adventure uses fixed skulls; Custom has selected feats; Standard is Custom with no feats."
+      "CheatLevel": {
+        "type": "integer",
+        "enum": [0, 1, 2, 3, 4],
+        "description": "The level of cheating detected on the account.\n0: None\n1: Suspicious\n2: Moderate\n3: Extreme\n4: Blacklisted"
       },
       "DestinyMembershipType": {
         "type": "integer",
@@ -246,6 +246,123 @@
         "externalDocs": {
           "url": "https://bungie-net.github.io/#/components/schemas/BungieMembershipType"
         }
+      },
+      "PlayerInfo": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "format": "int64"
+          },
+          "membershipType": {
+            "nullable": true,
+            "description": "The platform on which the player created their account.",
+            "$ref": "#/components/schemas/DestinyMembershipType"
+          },
+          "iconPath": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The platform-specific display name of the player. No longer shown in-game."
+          },
+          "bungieGlobalDisplayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "bungieGlobalDisplayNameCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastSeen": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isPrivate": {
+            "type": "boolean",
+            "description": "Whether or not the player has chosen to hide their on Bungie.net."
+          },
+          "cheatLevel": {
+            "$ref": "#/components/schemas/CheatLevel"
+          }
+        },
+        "required": [
+          "membershipId",
+          "membershipType",
+          "iconPath",
+          "displayName",
+          "bungieGlobalDisplayName",
+          "bungieGlobalDisplayNameCode",
+          "lastSeen",
+          "isPrivate",
+          "cheatLevel"
+        ],
+        "additionalProperties": false,
+        "example": {
+          "bungieGlobalDisplayName": "Newo",
+          "bungieGlobalDisplayNameCode": "9010",
+          "membershipId": "4611686018488107374",
+          "displayName": "xx_newo_xx",
+          "iconPath": "/common/destiny2_content/icons/93844c8b76ea80683a880479e3506980.jpg",
+          "membershipType": 3,
+          "lastSeen": "2021-05-01T00:00:00.000Z",
+          "isPrivate": false,
+          "cheatLevel": 0
+        }
+      },
+      "BotAccount": {
+        "type": "object",
+        "properties": {
+          "playerInfo": {
+            "$ref": "#/components/schemas/PlayerInfo"
+          },
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["candidate", "approved", "rejected"]
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recountedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "runs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "medianSecondsPlayed": {
+            "type": "number",
+            "nullable": true
+          },
+          "affectedRuns": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "playerInfo",
+          "status",
+          "decidedAt",
+          "recountedAt",
+          "runs",
+          "completions",
+          "medianSecondsPlayed",
+          "affectedRuns"
+        ]
+      },
+      "DifficultyTier": {
+        "type": "string",
+        "enum": ["adventure", "standard", "custom"],
+        "description": "MotT difficulty tier derived at read time from instance skull_hashes and activity_feat_definition. Adventure uses fixed skulls; Custom has selected feats; Standard is Custom with no feats."
       },
       "Instance": {
         "type": "object",
@@ -473,76 +590,6 @@
           "platformType",
           "dateResolved"
         ]
-      },
-      "CheatLevel": {
-        "type": "integer",
-        "enum": [0, 1, 2, 3, 4],
-        "description": "The level of cheating detected on the account.\n0: None\n1: Suspicious\n2: Moderate\n3: Extreme\n4: Blacklisted"
-      },
-      "PlayerInfo": {
-        "type": "object",
-        "properties": {
-          "membershipId": {
-            "type": "string",
-            "format": "int64"
-          },
-          "membershipType": {
-            "nullable": true,
-            "description": "The platform on which the player created their account.",
-            "$ref": "#/components/schemas/DestinyMembershipType"
-          },
-          "iconPath": {
-            "type": "string",
-            "nullable": true
-          },
-          "displayName": {
-            "type": "string",
-            "nullable": true,
-            "description": "The platform-specific display name of the player. No longer shown in-game."
-          },
-          "bungieGlobalDisplayName": {
-            "type": "string",
-            "nullable": true
-          },
-          "bungieGlobalDisplayNameCode": {
-            "type": "string",
-            "nullable": true
-          },
-          "lastSeen": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "isPrivate": {
-            "type": "boolean",
-            "description": "Whether or not the player has chosen to hide their on Bungie.net."
-          },
-          "cheatLevel": {
-            "$ref": "#/components/schemas/CheatLevel"
-          }
-        },
-        "required": [
-          "membershipId",
-          "membershipType",
-          "iconPath",
-          "displayName",
-          "bungieGlobalDisplayName",
-          "bungieGlobalDisplayNameCode",
-          "lastSeen",
-          "isPrivate",
-          "cheatLevel"
-        ],
-        "additionalProperties": false,
-        "example": {
-          "bungieGlobalDisplayName": "Newo",
-          "bungieGlobalDisplayNameCode": "9010",
-          "membershipId": "4611686018488107374",
-          "displayName": "xx_newo_xx",
-          "iconPath": "/common/destiny2_content/icons/93844c8b76ea80683a880479e3506980.jpg",
-          "membershipType": 3,
-          "lastSeen": "2021-05-01T00:00:00.000Z",
-          "isPrivate": false,
-          "cheatLevel": 0
-        }
       },
       "CheatCheckBitmask": {
         "type": "string",
@@ -3727,6 +3774,18 @@
           }
         },
         "required": ["name", "message"]
+      },
+      "AdminBotsResponse": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BotAccount"
+            }
+          }
+        },
+        "required": ["accounts"]
       },
       "AdminReportingStandingResponse": {
         "type": "object",
@@ -10035,6 +10094,724 @@
                     }
                   },
                   "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["RateLimitError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/RateLimitError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["InternalServerError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/InternalServerError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/bots/": {
+      "get": {
+        "description": "List every account in the bot registry. Requires authentication.",
+        "summary": "/admin/bots/",
+        "security": [
+          {
+            "Administrator Token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "response": {
+                      "$ref": "#/components/schemas/AdminBotsResponse"
+                    }
+                  },
+                  "required": ["minted", "success", "response"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["ApiKeyError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/ApiKeyError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["InsufficientPermissionsError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/InsufficientPermissionsError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["RateLimitError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/RateLimitError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["InternalServerError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/InternalServerError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/bots/{membershipId}": {
+      "get": {
+        "description": "Get one account's bot registry status and the numbers to judge it by, whether or not it is registered. Requires authentication.",
+        "summary": "/admin/bots/{membershipId}",
+        "security": [
+          {
+            "Administrator Token": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d+n?$"
+            },
+            "required": true,
+            "name": "membershipId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "response": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/AdminBotsResponse"
+                        },
+                        {
+                          "properties": {
+                            "playerInfo": {
+                              "$ref": "#/components/schemas/PlayerInfo"
+                            },
+                            "status": {
+                              "type": "string",
+                              "nullable": true,
+                              "enum": ["candidate", "approved", "rejected"]
+                            },
+                            "decidedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "recountedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "runs": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "completions": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "medianSecondsPlayed": {
+                              "type": "number",
+                              "nullable": true
+                            },
+                            "affectedRuns": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "playerInfo",
+                            "status",
+                            "decidedAt",
+                            "recountedAt",
+                            "runs",
+                            "completions",
+                            "medianSecondsPlayed",
+                            "affectedRuns"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["minted", "success", "response"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["ApiKeyError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/ApiKeyError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["InsufficientPermissionsError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/InsufficientPermissionsError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "minted": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "success": {
+                          "type": "boolean",
+                          "enum": [false]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": ["PlayerNotFoundError"]
+                        },
+                        "error": {
+                          "$ref": "#/components/schemas/PlayerNotFoundError"
+                        }
+                      },
+                      "required": ["minted", "success", "code", "error"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "minted": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "success": {
+                          "type": "boolean",
+                          "enum": [false]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": ["PathValidationError"]
+                        },
+                        "error": {
+                          "$ref": "#/components/schemas/PathValidationError"
+                        }
+                      },
+                      "required": ["minted", "success", "code", "error"]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["RateLimitError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/RateLimitError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["InternalServerError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/InternalServerError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "description": "Approve an account as a bot, or reject it, which also removes an approved one. Past runs are recounted within 20 minutes. Requires authentication.",
+        "summary": "/admin/bots/{membershipId}",
+        "security": [
+          {
+            "Administrator Token": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d+n?$"
+            },
+            "required": true,
+            "name": "membershipId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": ["approved", "rejected"]
+                  }
+                },
+                "required": ["status"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "response": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/AdminBotsResponse"
+                        },
+                        {
+                          "properties": {
+                            "playerInfo": {
+                              "$ref": "#/components/schemas/PlayerInfo"
+                            },
+                            "status": {
+                              "type": "string",
+                              "nullable": true,
+                              "enum": ["candidate", "approved", "rejected"]
+                            },
+                            "decidedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "recountedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "runs": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "completions": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "medianSecondsPlayed": {
+                              "type": "number",
+                              "nullable": true
+                            },
+                            "affectedRuns": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "playerInfo",
+                            "status",
+                            "decidedAt",
+                            "recountedAt",
+                            "runs",
+                            "completions",
+                            "medianSecondsPlayed",
+                            "affectedRuns"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["minted", "success", "response"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["BodyValidationError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/BodyValidationError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["ApiKeyError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/ApiKeyError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["InsufficientPermissionsError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/InsufficientPermissionsError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "minted": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "success": {
+                          "type": "boolean",
+                          "enum": [false]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": ["PlayerNotFoundError"]
+                        },
+                        "error": {
+                          "$ref": "#/components/schemas/PlayerNotFoundError"
+                        }
+                      },
+                      "required": ["minted", "success", "code", "error"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "minted": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "success": {
+                          "type": "boolean",
+                          "enum": [false]
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": ["PathValidationError"]
+                        },
+                        "error": {
+                          "$ref": "#/components/schemas/PathValidationError"
+                        }
+                      },
+                      "required": ["minted", "success", "code", "error"]
+                    }
+                  ]
                 }
               }
             }
