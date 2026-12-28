@@ -519,6 +519,10 @@
           },
           "cheatLevel": {
             "$ref": "#/components/schemas/CheatLevel"
+          },
+          "isTaxi": {
+            "type": "boolean",
+            "description": "Whether this account is an approved taxi (a bot account that drops into runs and leaves early)."
           }
         },
         "required": [
@@ -530,7 +534,8 @@
           "bungieGlobalDisplayNameCode",
           "lastSeen",
           "isPrivate",
-          "cheatLevel"
+          "cheatLevel",
+          "isTaxi"
         ],
         "additionalProperties": false,
         "example": {
@@ -542,7 +547,8 @@
           "membershipType": 3,
           "lastSeen": "2021-05-01T00:00:00.000Z",
           "isPrivate": false,
-          "cheatLevel": 0
+          "cheatLevel": 0,
+          "isTaxi": false
         }
       },
       "CheatCheckBitmask": {
@@ -1324,9 +1330,13 @@
                 "items": {
                   "$ref": "#/components/schemas/InstanceCharacter"
                 }
+              },
+              "isExcludedTaxi": {
+                "type": "boolean",
+                "description": "True when this player is an approved taxi that left the run early. These players are not counted in playerCount; clients should hide them from the player list."
               }
             },
-            "required": ["playerInfo", "characters"],
+            "required": ["playerInfo", "characters", "isExcludedTaxi"],
             "additionalProperties": false
           }
         ]
@@ -2704,6 +2714,10 @@
           },
           "cheatLevel": {
             "$ref": "#/components/schemas/CheatLevel"
+          },
+          "isTaxi": {
+            "type": "boolean",
+            "description": "Whether this account is an approved taxi (a bot account that drops into runs and leaves early)."
           }
         },
         "required": [
@@ -2715,7 +2729,8 @@
           "bungieGlobalDisplayNameCode",
           "lastSeen",
           "isPrivate",
-          "cheatLevel"
+          "cheatLevel",
+          "isTaxi"
         ],
         "additionalProperties": false,
         "example": {
@@ -2727,7 +2742,8 @@
           "membershipType": 3,
           "lastSeen": "2021-05-01T00:00:00.000Z",
           "isPrivate": false,
-          "cheatLevel": 0
+          "cheatLevel": 0,
+          "isTaxi": false
         }
       },
       "PlayerProfileResponse": {

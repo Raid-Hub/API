@@ -10,7 +10,11 @@ export const zInstancePlayerExtended = registry.register(
     zInstancePlayer
         .extend({
             playerInfo: zPlayerInfo,
-            characters: z.array(zInstanceCharacter)
+            characters: z.array(zInstanceCharacter),
+            isExcludedTaxi: z.boolean().openapi({
+                description:
+                    "True when this player is an approved taxi that left the run early. These players are not counted in playerCount; clients should hide them from the player list."
+            })
         })
         .openapi({
             example: undefined

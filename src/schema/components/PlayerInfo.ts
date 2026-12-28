@@ -29,7 +29,11 @@ export const zPlayerInfo = registry.register(
             isPrivate: z.boolean().openapi({
                 description: "Whether or not the player has chosen to hide their on Bungie.net."
             }),
-            cheatLevel: zCheatLevel
+            cheatLevel: zCheatLevel,
+            isTaxi: z.boolean().openapi({
+                description:
+                    "Whether this account is an approved taxi (a bot account that drops into runs and leaves early)."
+            })
         })
         .openapi({
             example: {
@@ -41,7 +45,8 @@ export const zPlayerInfo = registry.register(
                 membershipType: 3,
                 lastSeen: new Date("2021-05-01T00:00:00.000Z"),
                 isPrivate: false,
-                cheatLevel: 0
+                cheatLevel: 0,
+                isTaxi: false
             }
         })
         .strict()

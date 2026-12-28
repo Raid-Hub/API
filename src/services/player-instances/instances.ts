@@ -7,6 +7,7 @@ import {
 import { InstanceWithPlayers } from "@/schema/components/InstanceWithPlayers"
 import { attachDifficultyTiers } from "@/services/difficulty-tier/resolve"
 import { SQL_IS_DAY_ONE, SQL_IS_PANTHEON } from "@/services/instance/is-day-one"
+import { sqlIsApprovedTaxi, sqlIsExcludedTaxi } from "@/services/taxis/exclusion"
 
 export async function getInstances({
     count,
@@ -186,18 +187,24 @@ export async function getInstances({
                         'bungieGlobalDisplayNameCode', bungie_global_display_name_code,
                         'lastSeen', last_seen,
                         'isPrivate', is_private,
-                        'cheatLevel', cheat_level
+                        'cheatLevel', cheat_level,
+                        'isTaxi', ${sqlIsApprovedTaxi("player.membership_id")}
                     )
                     ORDER BY instance_player.completed DESC, instance_player.time_played_seconds DESC
                 ) as "players"
             FROM instance_player
             INNER JOIN player USING (membership_id)
             WHERE instance_player.instance_id = _page.instance_id
+                AND (
+                    instance_player.membership_id = ANY($${params.length + 1}::bigint[])
+                    OR NOT ${sqlIsExcludedTaxi("instance_player")}
+                )
         ) as "_lateral" ON true
         ORDER BY instance.date_completed DESC
         `,
         {
-            params,
+            // The searched players stay listed even when one of them is a taxi.
+            params: [...params, membershipIds.map(String)],
             transformers: {
                 hash: convertUInt32Value,
                 skullHashes: convertUInt32Value,

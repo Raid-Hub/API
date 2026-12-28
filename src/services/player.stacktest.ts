@@ -96,6 +96,7 @@ describe("getPlayer", () => {
             expect(parsed.error.errors).toEqual([])
         } else {
             expect(parsed.success).toBe(true)
+            expect(parsed.data.isTaxi).toBe(false)
         }
     })
 })
