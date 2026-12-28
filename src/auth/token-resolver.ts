@@ -51,7 +51,7 @@ export class AuthTokenResolver {
     private static legacyContext(token: string): AuthContext | undefined {
         try {
             const claims = zJWTAuthFormat.parse(jwt.verify(token, process.env.JWT_SECRET))
-            const scopes: AuthScope[] = ["public:read", "player:private"]
+            const scopes: AuthScope[] = ["public:read", "player:private", "keys:manage"]
             if (claims.isAdmin) scopes.push("admin:*")
             return {
                 isAdmin: claims.isAdmin,

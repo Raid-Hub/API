@@ -143,6 +143,7 @@ export class AuthServiceTokenVerifier {
             const scopes: AuthScope[] = []
             if (granted.has("raidhub:read")) scopes.push("public:read")
             if (granted.has("raidhub:player")) scopes.push("player:private")
+            if (granted.has("raidhub:keys")) scopes.push("keys:manage")
 
             // The role claim must agree with the scope so a mis-scoped token cannot elevate a USER.
             const isAdmin = granted.has("raidhub:admin") && claims.role === "ADMIN"
