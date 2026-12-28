@@ -38,6 +38,8 @@ export type RaidHubHandler<
         query: z.output<Query>
         body: z.output<Body>
         headers: IncomingHttpHeaders
+        /** Aborts when the client disconnects before the response finishes. */
+        signal: AbortSignal
         auth?: AuthContext
         discord?: DiscordInvocationContext
     },
