@@ -22,6 +22,7 @@ export enum ErrorCode {
     PantheonVersionNotFoundError = "PantheonVersionNotFoundError",
     InvalidActivityVersionComboError = "InvalidActivityVersionComboError",
     ClanNotFound = "ClanNotFoundError",
+    TaxiAccountInUseError = "TaxiAccountInUseError",
     AdminQuerySyntaxError = "AdminQuerySyntaxError",
     /** Auth */
     InsufficientPermissionsError = "InsufficientPermissionsError",

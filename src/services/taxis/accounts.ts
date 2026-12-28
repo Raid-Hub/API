@@ -123,23 +123,36 @@ export const listTaxiAccounts = async () => {
     return describeAccounts(players.filter((player): player is PlayerInfo => player !== null))
 }
 
-// Rows are never deleted: the recount restores past runs only for a decided row.
+// The recount restores past runs only while the row exists, so a row goes only once nothing is left
+// to restore.
+export const deleteTaxiAccount = async (membershipId: bigint | string) => {
+    const row = await pgAdmin.queryRow(
+        `DELETE FROM core.bot_account
+        WHERE membership_id = $1::bigint
+            AND (status = 'candidate' OR (status = 'rejected' AND recounted_at >= decided_at))
+        RETURNING membership_id`,
+        { params: [membershipId] }
+    )
+    return row !== null
+}
+
 export const decideTaxiAccount = async (data: {
     membershipId: bigint | string
     status: "approved" | "rejected"
     decidedBy: string | null
     evidence: TaxiActivity
 }) => {
-    const stmnt = await pgAdmin.prepare(`
+    await pgAdmin.queryRow(
+        `
         INSERT INTO core.bot_account (membership_id, status, decided_by, decided_at, evidence)
         VALUES ($1::bigint, $2, $3, NOW(), $4::jsonb)
         ON CONFLICT (membership_id) DO UPDATE SET
             status = EXCLUDED.status,
             decided_by = EXCLUDED.decided_by,
             decided_at = EXCLUDED.decided_at,
-            evidence = EXCLUDED.evidence`)
-
-    await stmnt.execute({
-        params: [data.membershipId, data.status, data.decidedBy, JSON.stringify(data.evidence)]
-    })
+            evidence = EXCLUDED.evidence`,
+        {
+            params: [data.membershipId, data.status, data.decidedBy, JSON.stringify(data.evidence)]
+        }
+    )
 }
