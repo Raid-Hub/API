@@ -4,6 +4,7 @@ import { playerBasicRoute } from "./membershipId/basic"
 import { playerHistoryRoute } from "./membershipId/history"
 import { playerInstancesRoute } from "./membershipId/instances"
 import { playerProfileRoute } from "./membershipId/profile"
+import { playerSharedInstancesRoute } from "./membershipId/shared-instances"
 import { playerTeammatesRoute } from "./membershipId/teammates"
 import { playerSearchRoute } from "./search"
 
@@ -34,6 +35,10 @@ export const playerRouter = new RaidHubRouter({
                     {
                         path: "/instances",
                         route: playerInstancesRoute
+                    },
+                    {
+                        path: "/shared-instances",
+                        route: playerSharedInstancesRoute
                     }
                 ]
             })
