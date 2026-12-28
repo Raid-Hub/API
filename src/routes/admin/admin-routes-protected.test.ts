@@ -44,7 +44,10 @@ const adminRoutes: { method: keyof ReturnType<typeof request>; path: string; bod
     { method: "get", path: "/admin/reporting/standing/123" },
     { method: "put", path: "/admin/reporting/blacklist/123" },
     { method: "get", path: "/admin/reporting/player/123" },
-    { method: "patch", path: "/admin/reporting/player/123", body: {} }
+    { method: "patch", path: "/admin/reporting/player/123", body: {} },
+    { method: "get", path: "/admin/taxis" },
+    { method: "get", path: "/admin/taxis/123" },
+    { method: "put", path: "/admin/taxis/123", body: { status: "approved" } }
 ]
 
 describe.each(adminRoutes)("$method $path", ({ method, path, body }) => {
