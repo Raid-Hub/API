@@ -11,6 +11,7 @@ import { InstancePlayerExtended } from "@/schema/components/InstancePlayerExtend
 import { PlayerInfo } from "@/schema/components/PlayerInfo"
 import { attachDifficultyTier, resolveDifficultyTier } from "@/services/difficulty-tier/resolve"
 import { SQL_IS_DAY_ONE, SQL_IS_PANTHEON } from "@/services/instance/is-day-one"
+import { sqlIsExcludedTaxi } from "@/services/taxis/exclusion"
 
 type InstanceRow = Omit<Instance, "difficultyTier">
 
@@ -77,10 +78,13 @@ export async function getInstanceExtended(
 ): Promise<InstanceExtended | null> {
     const instanceQuery = getInstance(instanceId)
     const leaderboardEntryPromise = getLeaderboardEntryForInstance(instanceId)
-    const instancePlayersPromise = pgReader.queryRows<InstancePlayerExtended>(
+    const instancePlayersPromise = pgReader.queryRows<
+        InstancePlayerExtended & { isExcludedTaxi: boolean }
+    >(
         `
         SELECT 
             completed as "completed",
+            ${sqlIsExcludedTaxi("ap")} as "isExcludedTaxi",
             is_first_clear as "isFirstClear",
             ap.sherpas::int as "sherpas",
             time_played_seconds::int as "timePlayedSeconds",
@@ -169,13 +173,19 @@ export async function getInstanceExtended(
         const instanceMetadataPromise = getInstanceMetadataByHash(instance.hash)
 
         const leaderboardEntry = await leaderboardEntryPromise
+        const rows = await instancePlayersPromise
+        // A run that holds only taxis keeps them, so it never has an empty team.
+        const onlyTaxis = rows.every(row => row.isExcludedTaxi)
 
         return {
             ...instance,
             leaderboardRank: leaderboardEntry?.rank ?? null,
             isGauntletRace: leaderboardEntry?.isGauntletRace ?? false,
             metadata: await instanceMetadataPromise,
-            players: await instancePlayersPromise
+            players: rows
+                .filter(row => onlyTaxis || !row.isExcludedTaxi)
+                .map(({ isExcludedTaxi: _, ...player }) => player),
+            taxis: rows.filter(row => !onlyTaxis && row.isExcludedTaxi).map(row => row.playerInfo)
         }
     })
 }

@@ -2718,6 +2718,9 @@
           "playerInfo": {
             "$ref": "#/components/schemas/PlayerInfo"
           },
+          "isTaxi": {
+            "type": "boolean"
+          },
           "stats": {
             "type": "object",
             "properties": {
@@ -2754,6 +2757,7 @@
         },
         "required": [
           "playerInfo",
+          "isTaxi",
           "stats",
           "worldFirstEntries",
           "gauntletRaceEntry",
@@ -2827,13 +2831,21 @@
                 "items": {
                   "$ref": "#/components/schemas/InstancePlayerExtended"
                 }
+              },
+              "taxis": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PlayerInfo"
+                },
+                "description": "Approved taxi accounts that dropped into the run and left early. They are not in players or playerCount."
               }
             },
             "required": [
               "leaderboardRank",
               "isGauntletRace",
               "metadata",
-              "players"
+              "players",
+              "taxis"
             ],
             "additionalProperties": false
           }

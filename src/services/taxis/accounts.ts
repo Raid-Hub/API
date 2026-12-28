@@ -3,9 +3,8 @@ import { pgAdmin, pgReader } from "@/integrations/postgres"
 import { PlayerInfo } from "@/schema/components/PlayerInfo"
 import { TaxiAccount } from "@/schema/components/TaxiAccount"
 import { getPlayer } from "@/services/player"
+import { TAXI_CUTOFF_SECONDS } from "@/services/taxis/exclusion"
 
-// Must match taxiCutoffSeconds in Services lib/services/taxis, which does the recount.
-const TAXI_CUTOFF_SECONDS = 60
 const ACTIVITY_WINDOW_DAYS = 30
 
 type TaxiRecord = Pick<TaxiAccount, "status" | "decidedAt" | "recountedAt">
@@ -155,4 +154,13 @@ export const decideTaxiAccount = async (data: {
             params: [data.membershipId, data.status, data.decidedBy, JSON.stringify(data.evidence)]
         }
     )
+}
+
+export const isApprovedTaxi = async (membershipId: bigint | string) => {
+    const row = await pgReader.queryRow(
+        `SELECT 1 AS "approved" FROM core.bot_account
+        WHERE membership_id = $1::bigint AND status = 'approved'`,
+        { params: [membershipId] }
+    )
+    return row !== null
 }

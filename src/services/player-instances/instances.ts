@@ -7,6 +7,7 @@ import {
 import { InstanceWithPlayers } from "@/schema/components/InstanceWithPlayers"
 import { attachDifficultyTiers } from "@/services/difficulty-tier/resolve"
 import { SQL_IS_DAY_ONE, SQL_IS_PANTHEON } from "@/services/instance/is-day-one"
+import { sqlIsExcludedTaxi } from "@/services/taxis/exclusion"
 
 export async function getInstances({
     count,
@@ -185,13 +186,18 @@ export async function getInstances({
             INNER JOIN instance_player USING (instance_id)
             INNER JOIN player USING (membership_id)
             WHERE _player_instances.instance_id = _pi2.instance_id
+                AND (
+                    instance_player.membership_id = ANY($${params.length + 1}::bigint[])
+                    OR NOT ${sqlIsExcludedTaxi("instance_player")}
+                )
         ) as "_lateral" ON true
         WHERE ${conditions.join(" AND ")}
         ORDER BY instance.date_completed DESC
         LIMIT $${params.length}
         `,
         {
-            params,
+            // The searched players stay listed even when one of them is a taxi.
+            params: [...params, membershipIds.map(String)],
             transformers: {
                 hash: convertUInt32Value,
                 skullHashes: convertUInt32Value,
