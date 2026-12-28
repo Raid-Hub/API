@@ -1684,6 +1684,13 @@
             "type": "integer",
             "minimum": 0
           },
+          "sherpasRank": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "description": "Rank on the raid's sherpa leaderboard as of its last refresh; null without sherpas or a rank"
+          },
           "fastestInstance": {
             "nullable": true,
             "$ref": "#/components/schemas/Instance"
@@ -1694,6 +1701,7 @@
           "freshClears",
           "clears",
           "sherpas",
+          "sherpasRank",
           "fastestInstance"
         ]
       },

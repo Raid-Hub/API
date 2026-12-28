@@ -12,6 +12,10 @@ export const zPlayerProfileActivityStats = registry.register(
         freshClears: zWholeNumber(),
         clears: zWholeNumber(),
         sherpas: zWholeNumber(),
+        sherpasRank: zNaturalNumber().nullable().openapi({
+            description:
+                "Rank on the raid's sherpa leaderboard as of its last refresh; null without sherpas or a rank"
+        }),
         fastestInstance: zInstance.nullable()
     })
 )
