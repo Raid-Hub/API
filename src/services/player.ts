@@ -64,6 +64,9 @@ export const getPlayerActivityStats = async (membershipId: bigint | string) => {
                     COALESCE(player_stats.fresh_clears, 0)::int AS "freshClears",
                     COALESCE(player_stats.clears, 0)::int AS "clears",
                     COALESCE(player_stats.sherpas, 0)::int AS "sherpas",
+                    CASE WHEN player_stats.sherpas > 0
+                        THEN raid_lb.sherpas_rank::int
+                    END AS "sherpasRank",
                     CASE WHEN fastest_instance_id IS NOT NULL
                         THEN JSONB_BUILD_OBJECT(
                             'instanceId', fastest.instance_id::text,
@@ -99,6 +102,8 @@ export const getPlayerActivityStats = async (membershipId: bigint | string) => {
                 FROM activity_definition
                 LEFT JOIN player_stats ON activity_definition.id = player_stats.activity_id
                     AND player_stats.membership_id = $1::bigint
+                LEFT JOIN individual_raid_leaderboard raid_lb ON activity_definition.id = raid_lb.activity_id
+                    AND raid_lb.membership_id = $1::bigint
                 LEFT JOIN instance fastest ON player_stats.fastest_instance_id = fastest.instance_id
                 LEFT JOIN blacklist_instance bi ON player_stats.fastest_instance_id = bi.instance_id
                 LEFT JOIN activity_version av ON fastest.hash = av.hash

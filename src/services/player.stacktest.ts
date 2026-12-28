@@ -115,6 +115,24 @@ describe("getPlayerActivityStats", () => {
     })
 })
 
+describe("getPlayerActivityStats sherpa rank", () => {
+    test("ranks only the raids where the player has sherpas", async () => {
+        await fixtureDb.query(
+            `UPDATE core.player_stats SET sherpas = 1000000 WHERE membership_id = $1::bigint`,
+            [publicMembershipId]
+        )
+        await fixtureDb.query(
+            `REFRESH MATERIALIZED VIEW cache._individual_activity_leaderboard_cache`
+        )
+        await fixtureDb.query(`REFRESH MATERIALIZED VIEW leaderboard.individual_raid_leaderboard`)
+
+        const [ranked, ...others] = await getPlayerActivityStats(publicMembershipId)
+
+        expect(ranked?.sherpasRank).toBe(1)
+        expect(others.map(stat => stat.sherpasRank)).toEqual(others.map(() => null))
+    })
+})
+
 describe("getPlayerGlobalStats", () => {
     test("returns the correct shape", async () => {
         const data = await getPlayerGlobalStats(publicMembershipId).catch(console.error)
