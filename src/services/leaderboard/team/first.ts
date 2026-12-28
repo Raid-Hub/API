@@ -2,6 +2,7 @@ import { pgReader } from "@/integrations/postgres"
 import { QueryBudgetMs } from "@/integrations/postgres/budgets"
 import { convertStringToBigInt, convertStringToDate } from "@/integrations/postgres/transformer"
 import { TeamLeaderboardEntry } from "@/schema/components/LeaderboardData"
+import { sqlIsApprovedTaxi } from "@/services/taxis/exclusion"
 
 export const getFirstTeamActivityVersionLeaderboard = async ({
     activityId,
@@ -34,7 +35,8 @@ export const getFirstTeamActivityVersionLeaderboard = async ({
                         'bungieGlobalDisplayNameCode', bungie_global_display_name_code,
                         'lastSeen', last_seen,
                         'isPrivate', is_private,
-                        'cheatLevel', cheat_level
+                        'cheatLevel', cheat_level,
+                        'isTaxi', ${sqlIsApprovedTaxi("player.membership_id")}
                     )
                 ) as "players"
             FROM instance_player

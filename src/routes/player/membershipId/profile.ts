@@ -14,7 +14,6 @@ import {
     getPlayerGlobalStats,
     getWorldFirstEntries
 } from "@/services/player"
-import { isApprovedTaxi } from "@/services/taxis/accounts"
 import { z } from "zod"
 
 export const playerProfileRoute = new RaidHubRoute({
@@ -57,8 +56,7 @@ This is used to hydrate the RaidHub profile page`,
             getPlayerGlobalStats(membershipId),
             getWorldFirstEntries(membershipId),
             getGauntletRaceEntry(membershipId),
-            getPantheonVersionFirstEntries(membershipId),
-            isApprovedTaxi(membershipId)
+            getPantheonVersionFirstEntries(membershipId)
         ])
 
         const player = await getPlayer(membershipId)
@@ -81,8 +79,7 @@ This is used to hydrate the RaidHub profile page`,
             globalStats,
             worldFirstEntries,
             gauntletRaceEntry,
-            pantheonVersionFirstEntries,
-            isTaxi
+            pantheonVersionFirstEntries
         ] = await statsPromises
 
         if (!globalStats) {
@@ -91,7 +88,6 @@ This is used to hydrate the RaidHub profile page`,
 
         return RaidHubRoute.ok({
             playerInfo: player,
-            isTaxi,
             stats: {
                 global: globalStats,
                 activity: Object.fromEntries(activityStats.map(stat => [stat.activityId, stat]))

@@ -7,7 +7,7 @@ import {
 import { InstanceWithPlayers } from "@/schema/components/InstanceWithPlayers"
 import { attachDifficultyTiers } from "@/services/difficulty-tier/resolve"
 import { SQL_IS_DAY_ONE, SQL_IS_PANTHEON } from "@/services/instance/is-day-one"
-import { sqlIsExcludedTaxi } from "@/services/taxis/exclusion"
+import { sqlIsApprovedTaxi, sqlIsExcludedTaxi } from "@/services/taxis/exclusion"
 
 export async function getInstances({
     count,
@@ -178,7 +178,8 @@ export async function getInstances({
                         'bungieGlobalDisplayNameCode', bungie_global_display_name_code,
                         'lastSeen', last_seen,
                         'isPrivate', is_private,
-                        'cheatLevel', cheat_level
+                        'cheatLevel', cheat_level,
+                        'isTaxi', ${sqlIsApprovedTaxi("player.membership_id")}
                     )
                     ORDER BY instance_player.completed DESC, instance_player.time_played_seconds DESC
                 ) as "players"

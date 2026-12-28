@@ -1,6 +1,7 @@
 import { pgReader } from "@/integrations/postgres"
 import { convertStringToBigInt, convertStringToDate } from "@/integrations/postgres/transformer"
 import { ClanStats } from "@/schema/components/Clan"
+import { sqlIsApprovedTaxi } from "@/services/taxis/exclusion"
 
 export const getClanStats = async (
     groupId: string | bigint,
@@ -30,7 +31,8 @@ export const getClanStats = async (
                         'bungieGlobalDisplayNameCode', player."bungie_global_display_name_code",
                         'lastSeen', player."last_seen",
                         'isPrivate', player."is_private",
-                        'cheatLevel', player."cheat_level"
+                        'cheatLevel', player."cheat_level",
+                        'isTaxi', ${sqlIsApprovedTaxi(`player."membership_id"`)}
                     ) END,
                     'stats', JSONB_BUILD_OBJECT(
                         'clears', COALESCE(player."clears", 0)::int,

@@ -5,6 +5,7 @@ import { withHistogramTimer } from "@/integrations/prometheus/util"
 import { PlayerInfo } from "@/schema/components/PlayerInfo"
 import { DestinyMembershipType } from "@/schema/enums/DestinyMembershipType"
 import { getPlayer } from "@/services/player"
+import { sqlIsApprovedTaxi } from "@/services/taxis/exclusion"
 
 /**
  * Case insensitive search
@@ -40,7 +41,8 @@ export async function searchForPlayer(
                     bungie_global_display_name_code AS "bungieGlobalDisplayNameCode",
                     last_seen AS "lastSeen",
                     is_private AS "isPrivate",
-                    cheat_level AS "cheatLevel"
+                    cheat_level AS "cheatLevel",
+                    ${sqlIsApprovedTaxi("player.membership_id")} AS "isTaxi"
                 FROM player 
                 WHERE lower(${opts.global ? "bungie_name" : "display_name"}) LIKE $1 
                     ${opts.membershipType ? "AND membership_type = $4" : ""}

@@ -100,21 +100,40 @@ const run = async (instanceId: string) => {
     if (result.type !== "ok") throw new Error("lookup failed")
     return {
         players: result.parsed.players.map(p => String(p.playerInfo.membershipId)).sort(),
-        taxis: result.parsed.taxis.map(p => String(p.membershipId))
+        taxis: result.parsed.taxis.map(p => String(p.membershipId)),
+        playerTaxiFlags: Object.fromEntries(
+            result.parsed.players.map(p => [String(p.playerInfo.membershipId), p.playerInfo.isTaxi])
+        ),
+        taxiFlags: result.parsed.taxis.map(p => p.isTaxi)
     }
 }
 
 describe("approved taxis", () => {
     test("one that left early is named apart from the players", async () => {
-        expect(await run(assisted)).toEqual({ players: [human], taxis: [taxi] })
+        expect(await run(assisted)).toEqual({
+            players: [human],
+            taxis: [taxi],
+            playerTaxiFlags: { [human]: false },
+            taxiFlags: [true]
+        })
     })
 
     test("one that stayed past the cut-off is still a player", async () => {
-        expect(await run(stayed)).toEqual({ players: [taxi, human].sort(), taxis: [] })
+        expect(await run(stayed)).toEqual({
+            players: [taxi, human].sort(),
+            taxis: [],
+            playerTaxiFlags: { [taxi]: true, [human]: false },
+            taxiFlags: []
+        })
     })
 
     test("a run holding only taxis keeps them as players", async () => {
-        expect(await run(taxiAlone)).toEqual({ players: [taxi], taxis: [] })
+        expect(await run(taxiAlone)).toEqual({
+            players: [taxi],
+            taxis: [],
+            playerTaxiFlags: { [taxi]: true },
+            taxiFlags: []
+        })
     })
 
     test("they are not listed in another player's run search", async () => {
@@ -122,6 +141,7 @@ describe("approved taxis", () => {
         const listed = instances.find(i => String(i.instanceId) === assisted)
 
         expect(listed?.players.map(p => String(p.membershipId))).toEqual([human])
+        expect(listed?.players.map(p => p.isTaxi)).toEqual([false])
     })
 
     test("a run they only dropped into does not make them a teammate", async () => {
@@ -130,11 +150,11 @@ describe("approved taxis", () => {
         expect(teammate?.instanceCount).toBe(1)
     })
 
-    test("their profile says so, and nobody else's does", async () => {
+    test("their PlayerInfo says so, and nobody else's does", async () => {
         const isTaxi = async (membershipId: string) => {
             const result = await playerProfileRoute.$mock({ params: { membershipId } })
             expectOk(result)
-            return result.type === "ok" && result.parsed.isTaxi
+            return result.type === "ok" && result.parsed.playerInfo.isTaxi
         }
 
         expect([await isTaxi(taxi), await isTaxi(human)]).toEqual([true, false])

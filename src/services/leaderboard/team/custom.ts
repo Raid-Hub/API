@@ -2,6 +2,7 @@ import { pgReader } from "@/integrations/postgres"
 import { convertStringToBigInt, convertStringToDate } from "@/integrations/postgres/transformer"
 import { TeamLeaderboardEntry } from "@/schema/components/LeaderboardData"
 import { GauntletRaceEntry } from "@/schema/components/PlayerProfile"
+import { sqlIsApprovedTaxi } from "@/services/taxis/exclusion"
 
 /** Insurrection Prime Revolutionary (version 134) — final pantheon community raid race. */
 export const PANTHEON_COMMUNITY_RACE_VERSION_ID = 134
@@ -29,7 +30,8 @@ const pantheonRacePlayerLateral = (source: string) => `
                             'bungieGlobalDisplayNameCode', bungie_global_display_name_code,
                             'lastSeen', last_seen,
                             'isPrivate', is_private,
-                            'cheatLevel', cheat_level
+                            'cheatLevel', cheat_level,
+                            'isTaxi', ${sqlIsApprovedTaxi("player.membership_id")}
                         )
                     ),
                     '[]'::jsonb

@@ -7,6 +7,7 @@ import {
     InstancePlayerStanding
 } from "@/schema/components/InstanceStanding"
 import { PlayerBlacklistedInstance } from "@/schema/components/PlayerStanding"
+import { sqlIsApprovedTaxi } from "@/services/taxis/exclusion"
 
 export const getInstanceFlags = async (instanceId: bigint | string) => {
     return await pgReader.queryRows<InstanceFlag>(
@@ -56,7 +57,8 @@ export const getInstancePlayersStanding = async (instanceId: bigint | string) =>
                 'bungieGlobalDisplayNameCode', p.bungie_global_display_name_code,
                 'lastSeen', p.last_seen,
                 'isPrivate', p.is_private,
-                'cheatLevel', p.cheat_level
+                'cheatLevel', p.cheat_level,
+                'isTaxi', ${sqlIsApprovedTaxi("p.membership_id")}
             ) AS "playerInfo",
             p.clears::int,
             ip.completed,

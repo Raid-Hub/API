@@ -11,6 +11,7 @@ import {
 } from "@/schema/components/PlayerProfile"
 import { sqlIsDayOne } from "@/services/instance/is-day-one"
 import { PantheonCustomRaceEntryService } from "@/services/leaderboard/team/custom"
+import { sqlIsApprovedTaxi } from "@/services/taxis/exclusion"
 
 export const getPlayer = async (membershipId: bigint | string) => {
     return await pgReader.queryRow<PlayerInfo>(
@@ -23,7 +24,8 @@ export const getPlayer = async (membershipId: bigint | string) => {
             bungie_global_display_name_code AS "bungieGlobalDisplayNameCode",
             last_seen AS "lastSeen",
             is_private AS "isPrivate",
-            cheat_level AS "cheatLevel"
+            cheat_level AS "cheatLevel",
+            ${sqlIsApprovedTaxi("player.membership_id")} AS "isTaxi"
         FROM player
         WHERE membership_id = $1::bigint`,
         { params: [membershipId] }
@@ -45,7 +47,8 @@ export const getPlayers = async (membershipIds: readonly (bigint | string)[]) =>
             bungie_global_display_name_code AS "bungieGlobalDisplayNameCode",
             last_seen AS "lastSeen",
             is_private AS "isPrivate",
-            cheat_level AS "cheatLevel"
+            cheat_level AS "cheatLevel",
+            ${sqlIsApprovedTaxi("player.membership_id")} AS "isTaxi"
         FROM player
         WHERE membership_id = ANY($1::bigint[])`,
         { params: [membershipIds] }

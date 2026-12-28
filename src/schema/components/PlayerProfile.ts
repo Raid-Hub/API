@@ -83,7 +83,6 @@ export const zPantheonVersionFirstEntry = registry.register(
 export type PlayerProfile = z.input<typeof zPlayerProfile>
 export const zPlayerProfile = z.object({
     playerInfo: zPlayerInfo,
-    isTaxi: z.boolean(),
     stats: z.object({
         global: zPlayerProfileGlobalStats,
         activity: z.record(zNumericalRecordKey(), zPlayerProfileActivityStats)

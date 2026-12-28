@@ -519,6 +519,10 @@
           },
           "cheatLevel": {
             "$ref": "#/components/schemas/CheatLevel"
+          },
+          "isTaxi": {
+            "type": "boolean",
+            "description": "Whether this account is an approved taxi (a bot account that drops into runs and leaves early)."
           }
         },
         "required": [
@@ -530,7 +534,8 @@
           "bungieGlobalDisplayNameCode",
           "lastSeen",
           "isPrivate",
-          "cheatLevel"
+          "cheatLevel",
+          "isTaxi"
         ],
         "additionalProperties": false,
         "example": {
@@ -542,7 +547,8 @@
           "membershipType": 3,
           "lastSeen": "2021-05-01T00:00:00.000Z",
           "isPrivate": false,
-          "cheatLevel": 0
+          "cheatLevel": 0,
+          "isTaxi": false
         }
       },
       "CheatCheckBitmask": {
@@ -2686,6 +2692,10 @@
           },
           "cheatLevel": {
             "$ref": "#/components/schemas/CheatLevel"
+          },
+          "isTaxi": {
+            "type": "boolean",
+            "description": "Whether this account is an approved taxi (a bot account that drops into runs and leaves early)."
           }
         },
         "required": [
@@ -2697,7 +2707,8 @@
           "bungieGlobalDisplayNameCode",
           "lastSeen",
           "isPrivate",
-          "cheatLevel"
+          "cheatLevel",
+          "isTaxi"
         ],
         "additionalProperties": false,
         "example": {
@@ -2709,7 +2720,8 @@
           "membershipType": 3,
           "lastSeen": "2021-05-01T00:00:00.000Z",
           "isPrivate": false,
-          "cheatLevel": 0
+          "cheatLevel": 0,
+          "isTaxi": false
         }
       },
       "PlayerProfileResponse": {
@@ -2717,9 +2729,6 @@
         "properties": {
           "playerInfo": {
             "$ref": "#/components/schemas/PlayerInfo"
-          },
-          "isTaxi": {
-            "type": "boolean"
           },
           "stats": {
             "type": "object",
@@ -2757,7 +2766,6 @@
         },
         "required": [
           "playerInfo",
-          "isTaxi",
           "stats",
           "worldFirstEntries",
           "gauntletRaceEntry",

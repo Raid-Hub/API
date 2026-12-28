@@ -11,7 +11,7 @@ import { InstancePlayerExtended } from "@/schema/components/InstancePlayerExtend
 import { PlayerInfo } from "@/schema/components/PlayerInfo"
 import { attachDifficultyTier, resolveDifficultyTier } from "@/services/difficulty-tier/resolve"
 import { SQL_IS_DAY_ONE, SQL_IS_PANTHEON } from "@/services/instance/is-day-one"
-import { sqlIsExcludedTaxi } from "@/services/taxis/exclusion"
+import { sqlIsApprovedTaxi, sqlIsExcludedTaxi } from "@/services/taxis/exclusion"
 
 type InstanceRow = Omit<Instance, "difficultyTier">
 
@@ -97,7 +97,8 @@ export async function getInstanceExtended(
                 'bungieGlobalDisplayNameCode', "bungie_global_display_name_code", 
                 'lastSeen', "last_seen",
                 'isPrivate', "is_private",
-                'cheatLevel', "cheat_level"
+                'cheatLevel', "cheat_level",
+                'isTaxi', ${sqlIsApprovedTaxi("ap.membership_id")}
             ) AS "playerInfo", 
             "t1"."characters_json" AS "characters"
         FROM "instance_player" "ap"
@@ -337,7 +338,8 @@ export async function getInstancePlayerInfo(instanceId: bigint | string) {
             player.bungie_global_display_name_code AS "bungieGlobalDisplayNameCode",
             player.last_seen AS "lastSeen",
             player.is_private AS "isPrivate",
-            player.cheat_level AS "cheatLevel"
+            player.cheat_level AS "cheatLevel",
+            ${sqlIsApprovedTaxi("player.membership_id")} AS "isTaxi"
         FROM "instance_player" "ap"
         INNER JOIN "player" USING (membership_id)
         WHERE instance_id = $1::bigint
