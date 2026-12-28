@@ -1,5 +1,5 @@
 import { RaidHubRouter } from "@/core/RaidHubRouter"
-import { getTaxiAccountRoute, putTaxiAccountRoute } from "./account"
+import { deleteTaxiAccountRoute, getTaxiAccountRoute, putTaxiAccountRoute } from "./account"
 import { listTaxiAccountsRoute } from "./list"
 
 export const taxisRouter = new RaidHubRouter({
@@ -10,7 +10,7 @@ export const taxisRouter = new RaidHubRouter({
         },
         {
             path: "/:membershipId",
-            route: [getTaxiAccountRoute, putTaxiAccountRoute]
+            route: [getTaxiAccountRoute, putTaxiAccountRoute, deleteTaxiAccountRoute]
         }
     ]
 })

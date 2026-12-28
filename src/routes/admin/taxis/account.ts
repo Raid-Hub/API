@@ -1,9 +1,10 @@
 import { RaidHubRoute } from "@/core/RaidHubRoute"
 import { zTaxiAccount } from "@/schema/components/TaxiAccount"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
+import { zTaxiAccountInUseError } from "@/schema/errors/TaxiAccountInUseError"
 import { zBigIntString } from "@/schema/input"
 import { zInt64 } from "@/schema/output"
-import { decideTaxiAccount, getTaxiAccount } from "@/services/taxis/accounts"
+import { decideTaxiAccount, deleteTaxiAccount, getTaxiAccount } from "@/services/taxis/accounts"
 import { z } from "zod"
 
 const playerNotFound = {
@@ -71,5 +72,44 @@ export const putTaxiAccountRoute = new RaidHubRoute({
         })
 
         return RaidHubRoute.ok((await getTaxiAccount(membershipId))!)
+    }
+})
+
+export const deleteTaxiAccountRoute = new RaidHubRoute({
+    isAdministratorRoute: true,
+    method: "delete",
+    description:
+        "Delete a candidate, or a rejected account once its past runs have been recounted. It can be proposed again. Requires authentication.",
+    audit: {
+        action: "taxis.account.delete"
+    },
+    params: z.object({
+        membershipId: zBigIntString()
+    }),
+    response: {
+        success: { statusCode: 200, schema: zTaxiAccount },
+        errors: [
+            playerNotFound,
+            {
+                statusCode: 409,
+                code: ErrorCode.TaxiAccountInUseError,
+                schema: zTaxiAccountInUseError.shape.error
+            }
+        ] as const
+    },
+    async handler(req) {
+        const membershipId = req.params.membershipId
+        const deleted = await deleteTaxiAccount(membershipId)
+        const account = await getTaxiAccount(membershipId)
+
+        if (!account) {
+            return RaidHubRoute.fail(ErrorCode.PlayerNotFoundError, { membershipId })
+        }
+        if (!deleted && account.status !== null) {
+            return RaidHubRoute.fail(ErrorCode.TaxiAccountInUseError, {
+                message: "Remove it first, then wait for past runs to be recounted"
+            })
+        }
+        return RaidHubRoute.ok(account)
     }
 })
