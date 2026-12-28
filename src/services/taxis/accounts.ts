@@ -3,7 +3,7 @@ import { PlayerInfo } from "@/schema/components/PlayerInfo"
 import { TaxiAccount } from "@/schema/components/TaxiAccount"
 import { getPlayer } from "@/services/player"
 
-// Must match shuttleCutoffSeconds in Services lib/services/bots, which does the recount.
+// Must match taxiCutoffSeconds in Services lib/services/taxis, which does the recount.
 const TAXI_CUTOFF_SECONDS = 60
 
 type TaxiRecord = Pick<TaxiAccount, "status" | "decidedAt" | "recountedAt">
