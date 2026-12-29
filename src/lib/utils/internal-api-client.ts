@@ -37,7 +37,7 @@ const anySignal = (signals: AbortSignal[]) =>
 
 /**
  * Generic HTTP client for internal API calls.
- * Throws errors on non-OK status codes, but allows JSON parsing errors to propagate naturally.
+ * Throws errors on non-OK status codes or when the response cannot be parsed as JSON.
  */
 export const internalApiFetch = async <T>(
     serviceName: string,
@@ -73,5 +73,16 @@ export const internalApiFetch = async <T>(
         })
     }
 
-    return (await response.json()) as T
+    try {
+        return (await response.json()) as T
+    } catch {
+        throw new InternalApiError({
+            message: `Failed to parse JSON from Internal API: ${response.status}: ${response.statusText}`,
+            serviceName,
+            status: response.status,
+            statusText: response.statusText,
+            url: urlObj,
+            cause: response
+        })
+    }
 }

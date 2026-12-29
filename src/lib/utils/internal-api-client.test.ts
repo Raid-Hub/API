@@ -84,22 +84,29 @@ describe("internalApiFetch", () => {
         }
     })
 
-    test("invalid JSON throws SyntaxError (propagates naturally)", async () => {
-        const mockResponse = new Response("invalid json {", {
-            status: 200,
-            statusText: "OK",
-            headers: {
-                "Content-Type": "application/json"
-            }
-        })
-        spyFetch.mockResolvedValueOnce(mockResponse)
+    test("empty or invalid JSON throws InternalApiError", async () => {
+        for (const body of ["", "invalid json {"]) {
+            const mockResponse = new Response(body, {
+                status: 200,
+                statusText: "OK",
+                headers: {
+                    "Content-Type": "application/json"
+                }
+            })
+            spyFetch.mockResolvedValueOnce(mockResponse)
 
-        try {
-            await internalApiFetch(serviceName, "http://localhost/api/test")
-            expect(true).toBe(false) // Should not reach here
-        } catch (err) {
-            expect(err).toBeInstanceOf(SyntaxError)
-            expect(err).not.toBeInstanceOf(InternalApiError)
+            try {
+                await internalApiFetch(serviceName, "http://localhost/api/test")
+                expect(true).toBe(false) // Should not reach here
+            } catch (err) {
+                expect(err).toBeInstanceOf(InternalApiError)
+                const error = err as InternalApiError
+                expect(error.serviceName).toBe(serviceName)
+                expect(error.status).toBe(200)
+                expect(error.statusText).toBe("OK")
+                expect(error.url.toString()).toBe("http://localhost/api/test")
+                expect(error.message).toContain("Failed to parse JSON")
+            }
         }
     })
 
