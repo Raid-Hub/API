@@ -41,6 +41,7 @@
           "PantheonVersionNotFoundError",
           "InvalidActivityVersionComboError",
           "ClanNotFoundError",
+          "ClanNotOnLeaderboardError",
           "TaxiAccountInUseError",
           "AdminQuerySyntaxError",
           "InsufficientPermissionsError",
@@ -1360,6 +1361,30 @@
           }
         ]
       },
+      "LeaderboardPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 100,
+            "default": 50
+          },
+          "search": {
+            "type": "string",
+            "pattern": "^\\d+n?$"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 100000,
+            "default": 1,
+            "description": "Page number of leaderboard data. Ignored if `search` is provided. Defaults to 1"
+          }
+        },
+        "description": "Pagination parameters for leaderboard data"
+      },
       "TeamLeaderboardEntry": {
         "type": "object",
         "properties": {
@@ -1421,30 +1446,6 @@
           "world-first-rankings",
           "in-raid-time"
         ]
-      },
-      "LeaderboardPagination": {
-        "type": "object",
-        "properties": {
-          "count": {
-            "type": "integer",
-            "minimum": 10,
-            "maximum": 100,
-            "default": 50
-          },
-          "search": {
-            "type": "string",
-            "pattern": "^\\d+n?$"
-          },
-          "page": {
-            "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
-            "maximum": 100000,
-            "default": 1,
-            "description": "Page number of leaderboard data. Ignored if `search` is provided. Defaults to 1"
-          }
-        },
-        "description": "Pagination parameters for leaderboard data"
       },
       "ActivityDefinition": {
         "type": "object",
@@ -3343,23 +3344,37 @@
         ]
       },
       "LeaderboardClanResponse": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/ClanLeaderboardEntry"
-        }
-      },
-      "LeaderboardClanPositionResponse": {
         "type": "object",
         "properties": {
-          "position": {
+          "page": {
             "type": "integer",
-            "nullable": true,
             "minimum": 0,
             "exclusiveMinimum": true
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClanLeaderboardEntry"
+            }
           }
         },
-        "required": ["position"],
+        "required": ["page", "count", "entries"],
         "additionalProperties": false
+      },
+      "ClanNotOnLeaderboardError": {
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "format": "int64"
+          }
+        },
+        "required": ["groupId"]
       },
       "PgcrResponse": {
         "type": "object",
@@ -8472,7 +8487,7 @@
     },
     "/leaderboard/clan": {
       "get": {
-        "description": "Get a page of the clan leaderboard based on query parameters",
+        "description": "Get a page of the clan leaderboard. Pass a group id as `search` to get the page holding that clan.",
         "summary": "/leaderboard/clan",
         "parameters": [
           {
@@ -8488,11 +8503,21 @@
           },
           {
             "schema": {
+              "type": "string",
+              "pattern": "^\\d+n?$"
+            },
+            "required": false,
+            "name": "search",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "integer",
               "minimum": 0,
               "exclusiveMinimum": true,
               "maximum": 100000,
-              "default": 1
+              "default": 1,
+              "description": "Page number of leaderboard data. Ignored if `search` is provided. Defaults to 1"
             },
             "required": false,
             "name": "page",
@@ -8629,212 +8654,8 @@
               }
             }
           },
-          "429": {
-            "description": "Too Many Requests",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "minted": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "success": {
-                      "type": "boolean",
-                      "enum": [false]
-                    },
-                    "code": {
-                      "type": "string",
-                      "enum": ["RateLimitError"]
-                    },
-                    "error": {
-                      "$ref": "#/components/schemas/RateLimitError"
-                    }
-                  },
-                  "required": ["minted", "success", "code", "error"]
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal Server Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "minted": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "success": {
-                      "type": "boolean",
-                      "enum": [false]
-                    },
-                    "code": {
-                      "type": "string",
-                      "enum": ["InternalServerError"]
-                    },
-                    "error": {
-                      "$ref": "#/components/schemas/InternalServerError"
-                    }
-                  },
-                  "required": ["minted", "success", "code", "error"]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/leaderboard/clan/position/{groupId}": {
-      "get": {
-        "description": "Get the 1-based position of a clan in the clan leaderboard. Null when the clan is not on it.",
-        "summary": "/leaderboard/clan/position/{groupId}",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^\\d+n?$"
-            },
-            "required": true,
-            "name": "groupId",
-            "in": "path"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "clears",
-                "average_clears",
-                "fresh_clears",
-                "average_fresh_clears",
-                "sherpas",
-                "average_sherpas",
-                "time_played_seconds",
-                "average_time_played_seconds",
-                "total_contest_score",
-                "weighted_contest_score"
-              ],
-              "default": "weighted_contest_score"
-            },
-            "required": false,
-            "name": "column",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "minted": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "success": {
-                      "type": "boolean",
-                      "enum": [true]
-                    },
-                    "response": {
-                      "$ref": "#/components/schemas/LeaderboardClanPositionResponse"
-                    }
-                  },
-                  "required": ["minted", "success", "response"]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "minted": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "success": {
-                      "type": "boolean",
-                      "enum": [false]
-                    },
-                    "code": {
-                      "type": "string",
-                      "enum": ["QueryValidationError"]
-                    },
-                    "error": {
-                      "$ref": "#/components/schemas/QueryValidationError"
-                    }
-                  },
-                  "required": ["minted", "success", "code", "error"]
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "minted": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "success": {
-                      "type": "boolean",
-                      "enum": [false]
-                    },
-                    "code": {
-                      "type": "string",
-                      "enum": ["ApiKeyError"]
-                    },
-                    "error": {
-                      "$ref": "#/components/schemas/ApiKeyError"
-                    }
-                  },
-                  "required": ["minted", "success", "code", "error"]
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "minted": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "success": {
-                      "type": "boolean",
-                      "enum": [false]
-                    },
-                    "code": {
-                      "type": "string",
-                      "enum": ["InsufficientPermissionsError"]
-                    },
-                    "error": {
-                      "$ref": "#/components/schemas/InsufficientPermissionsError"
-                    }
-                  },
-                  "required": ["minted", "success", "code", "error"]
-                }
-              }
-            }
-          },
           "404": {
-            "description": "Not found",
+            "description": "ClanNotOnLeaderboardError",
             "content": {
               "application/json": {
                 "schema": {
@@ -8850,10 +8671,10 @@
                     },
                     "code": {
                       "type": "string",
-                      "enum": ["PathValidationError"]
+                      "enum": ["ClanNotOnLeaderboardError"]
                     },
                     "error": {
-                      "$ref": "#/components/schemas/PathValidationError"
+                      "$ref": "#/components/schemas/ClanNotOnLeaderboardError"
                     }
                   },
                   "required": ["minted", "success", "code", "error"]

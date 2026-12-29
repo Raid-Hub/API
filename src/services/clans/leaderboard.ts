@@ -77,12 +77,17 @@ export const getClanLeaderboard = async ({
     )
 }
 
-/** 1-based position of the clan in the leaderboard, or null when it is not on it */
-export const getClanLeaderboardPosition = async (
-    groupId: bigint | string,
+/** The page holding the clan, or null when it is not on the leaderboard */
+export const searchClanLeaderboard = async ({
+    groupId,
+    take,
+    column
+}: {
+    groupId: bigint | string
+    take: number
     column: (typeof clanLeaderboardSortColumns)[number]
-) => {
-    const row = await pgReader.queryRow<{ position: number }>(
+}) => {
+    const result = await pgReader.queryRow<{ position: number }>(
         `SELECT "position"
         FROM (
             SELECT group_id, (ROW_NUMBER() OVER (ORDER BY ${orderBy(column)}))::int AS "position"
@@ -92,6 +97,11 @@ export const getClanLeaderboardPosition = async (
         WHERE group_id = $1::bigint`,
         { params: [groupId], timeoutMillis: QueryBudgetMs.leaderboard }
     )
+    if (!result) return null
 
-    return row?.position ?? null
+    const page = Math.ceil(result.position / take)
+    return {
+        page,
+        entries: await getClanLeaderboard({ skip: (page - 1) * take, take, column })
+    }
 }

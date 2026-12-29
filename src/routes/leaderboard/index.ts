@@ -1,6 +1,5 @@
 import { RaidHubRouter } from "@/core/RaidHubRouter"
 import { clanLeaderboardRoute } from "./clan"
-import { clanLeaderboardPositionRoute } from "./clan-position"
 import { leaderboardIndividualGlobalRoute } from "./individual/global"
 import { leaderboardIndividualPantheonRoute } from "./individual/pantheon"
 import { leaderboardIndividualRaidRoute } from "./individual/raid"
@@ -45,10 +44,6 @@ export const leaderboardRouter = new RaidHubRouter({
         {
             path: "/clan",
             route: clanLeaderboardRoute
-        },
-        {
-            path: "/clan/position/:groupId",
-            route: clanLeaderboardPositionRoute
         }
     ]
 })

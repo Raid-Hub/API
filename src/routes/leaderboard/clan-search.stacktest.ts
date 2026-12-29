@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 
 import { getFixturePool } from "@/lib/test-fixture-db"
-import { expectOk } from "@/lib/test-utils"
+import { expectErr, expectOk } from "@/lib/test-utils"
+import { ErrorCode } from "@/schema/errors/ErrorCode"
 
 import { clanLeaderboardRoute } from "./clan"
-import { clanLeaderboardPositionRoute } from "./clan-position"
 
 const fixtureDb = getFixturePool()
 // Two clans with the same single member tie on every column
@@ -65,28 +65,36 @@ afterAll(async () => {
     await refresh()
 })
 
-describe("clan leaderboard position 200", () => {
-    const position = async (groupId: string) => {
-        const result = await clanLeaderboardPositionRoute.$mock({
-            params: { groupId },
-            query: { column: "clears" }
+describe("clan leaderboard search", () => {
+    const leaderboard = async (query: Record<string, unknown>) => {
+        const result = await clanLeaderboardRoute.$mock({
+            query: { column: "clears", count: 10, ...query }
         })
 
-        expectOk(result)
-        return result.type === "ok" ? result.parsed.position : undefined
+        return result
     }
 
-    test("matches the clan's place in the leaderboard, ties included", async () => {
-        const page = await clanLeaderboardRoute.$mock({ query: { column: "clears", count: 100 } })
-        expectOk(page)
-        const order = page.type === "ok" ? page.parsed.map(e => String(e.clan.groupId)) : []
-
+    test("returns the page holding the clan, ties included", async () => {
         for (const groupId of groupIds) {
-            expect(await position(groupId)).toBe(order.indexOf(groupId) + 1)
+            const found = await leaderboard({ search: groupId })
+            expectOk(found)
+            if (found.type !== "ok") return
+            const { page, entries } = found.parsed
+            expect(entries.map(e => String(e.clan.groupId))).toContain(groupId)
+
+            const plain = await leaderboard({ page })
+            expectOk(plain)
+            if (plain.type !== "ok") return
+            expect(plain.parsed.entries).toEqual(entries)
         }
     })
 
-    test("is null for a clan that is not on the leaderboard", async () => {
-        expect(await position("900000000000000819")).toBeNull()
+    test("fails for a clan that is not on the leaderboard", async () => {
+        const result = await leaderboard({ search: "900000000000000819" })
+
+        expectErr(result)
+        if (result.type === "err") {
+            expect(result.code).toBe(ErrorCode.ClanNotOnLeaderboardError)
+        }
     })
 })
