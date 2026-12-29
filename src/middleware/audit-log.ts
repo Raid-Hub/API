@@ -12,6 +12,8 @@ export type AuditRouteConfig = {
     redactBodyKeys?: string[]
     /** Response JSON keys to include when present (e.g. blacklisted) */
     responseFields?: string[]
+    /** Also records callers without a bearer token, for routes that take a secret instead. */
+    includeAnonymous?: boolean
 }
 
 const pickResponseFields = (
@@ -70,7 +72,7 @@ export const auditRoute = <
         res.once("finish", () => {
             const actorBungieMembershipId = req.auth?.bungieMembershipId
             const actorClientId = req.auth?.clientId
-            if (!actorBungieMembershipId && !actorClientId) {
+            if (!actorBungieMembershipId && !actorClientId && !config.includeAnonymous) {
                 return
             }
 
@@ -94,6 +96,7 @@ export const auditRoute = <
                 action: config.action,
                 ...(actorBungieMembershipId ? { actorBungieMembershipId } : {}),
                 ...(actorClientId ? { actorClientId } : {}),
+                ...(req.apiClient ? { apiKeyId: req.apiClient.keyId } : {}),
                 method: req.method,
                 route: req.originalUrl.split("?")[0] ?? req.path,
                 outcome,

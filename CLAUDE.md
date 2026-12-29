@@ -29,4 +29,4 @@ CI (`test.yml`, `static-checks.yml`) runs on every pushed branch except `main` a
 
 ## Guard rails
 
-Auth, admin routes, token signing, migrations and workflows are `human-only`: do not change them from an agent branch. Branches are `agent/<issue>-<slug>` and PRs are drafts with `Part of #<n>`.
+Migrations and workflows are `human-only`: do not change them from an agent branch. Auth, admin routes and token signing may change from an agent branch only when the owner asks, and the owner reviews and merges. Branches are `agent/<issue>-<slug>` and PRs are drafts with `Part of #<n>`.
