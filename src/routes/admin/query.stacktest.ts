@@ -1,5 +1,6 @@
 import { expectErr, expectOk } from "@/lib/test-utils"
-import { describe, test } from "bun:test"
+import { ErrorCode } from "@/schema/errors/ErrorCode"
+import { describe, expect, test } from "bun:test"
 import { adminQueryRoute } from "./query"
 
 describe("admin query 200", () => {
@@ -68,4 +69,31 @@ describe("admin query syntax error", () => {
     test("Bad keywords", () => t("SELECTFRO FROM abc;", "SELECT"))
 
     test("Bad keywords", () => t("", "SELECT"))
+
+    test("EXPLAIN ANALYZE cannot execute a write", async () => {
+        const result = await adminQueryRoute.$mock({
+            body: {
+                query: "ANALYZE INSERT INTO instance DEFAULT VALUES",
+                type: "EXPLAIN"
+            }
+        })
+
+        expect(result.type).toBe("err")
+        if (result.type !== "err") throw new Error("Expected query to be rejected")
+        expect(result.code).toBe(ErrorCode.AdminQuerySyntaxError)
+        const error = adminQueryRoute.errors[0].schema.parse(result.parsed)
+        expect(error.code).toBe("25006")
+    })
+
+    test("syntax errors return the submitted query and its position", async () => {
+        const query = "SELECT * FROM instance LIMIT 10 WHERE 1 = 1"
+        const result = await adminQueryRoute.$mock({ body: { query, type: "SELECT" } })
+
+        expect(result.type).toBe("err")
+        if (result.type !== "err") throw new Error("Expected a syntax error")
+        const error = adminQueryRoute.errors[0].schema.parse(result.parsed)
+        expect(error.line).toBe(query)
+        expect(error.position).toBeGreaterThan(0)
+        expect(error.position).toBeLessThanOrEqual(query.length + 1)
+    })
 })
