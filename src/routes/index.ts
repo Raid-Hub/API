@@ -3,6 +3,7 @@ import { adminRouter } from "./admin"
 import { adminAuthorizationRoute } from "./authorize/admin"
 import { userAuthorizationRoute } from "./authorize/user"
 import { clanBasicRoute } from "./clan/basic"
+import { clanSearchRoute } from "./clan/search"
 import { clanStatsRoute } from "./clanStats"
 import { developerRouter } from "./developer"
 import { instanceRoute } from "./instance"
@@ -39,6 +40,10 @@ export const router = new RaidHubRouter({
         {
             path: "/pgcr/:instanceId",
             route: pgcrRoute
+        },
+        {
+            path: "/clan/search",
+            route: clanSearchRoute
         },
         {
             path: "/clan/:groupId",
