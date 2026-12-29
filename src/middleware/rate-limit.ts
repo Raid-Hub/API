@@ -2,7 +2,7 @@ import type { ApiClient } from "@/auth/api-keys"
 import { httpRateLimitedCounter } from "@/integrations/prometheus/metrics"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { RateLimitError } from "@/schema/errors/RateLimitError"
-import { RequestHandler } from "express"
+import { NextFunction, RequestHandler, Response } from "express"
 
 type Bucket = { tokens: number; updatedAt: number }
 
@@ -64,6 +64,31 @@ const bucketKey = (client: ApiClient) =>
 
 type Budget = "requestsPerMinute" | "heavyRequestsPerMinute"
 
+/** Answers 429 when the key has no token left, otherwise passes the request on. */
+const enforce = (
+    limiter: TokenBucketRateLimiter,
+    key: string,
+    perMinute: number,
+    res: Response,
+    next: NextFunction
+) => {
+    const result = limiter.take(key, perMinute)
+    if (result.allowed) return next()
+
+    httpRateLimitedCounter.labels(limiter.name).inc()
+    const body: RateLimitError = {
+        minted: new Date(),
+        success: false,
+        code: ErrorCode.RateLimitError,
+        error: {
+            message: "Too many requests",
+            retryAfterSeconds: result.retryAfterSeconds
+        }
+    }
+    res.set("Retry-After", String(result.retryAfterSeconds))
+    res.status(429).json(body)
+}
+
 /**
  * Applies the tier's per-minute budget to callers authenticated with a stored key. Callers
  * without tier limits, such as legacy file keys, are not limited.
@@ -76,21 +101,20 @@ export const rateLimit = <P, S, B, Q>(
         const perMinute = req.apiClient?.limits?.[budget]
         if (!limiter.enabled || perMinute === undefined) return next()
 
-        const result = limiter.take(bucketKey(req.apiClient!), perMinute)
-        if (result.allowed) return next()
+        enforce(limiter, bucketKey(req.apiClient!), perMinute, res, next)
+    }
+}
 
-        httpRateLimitedCounter.labels(limiter.name).inc()
-        const body: RateLimitError = {
-            minted: new Date(),
-            success: false,
-            code: ErrorCode.RateLimitError,
-            error: {
-                message: "Too many requests",
-                retryAfterSeconds: result.retryAfterSeconds
-            }
-        }
-        res.set("Retry-After", String(result.retryAfterSeconds))
-        res.status(429).json(body as unknown as S)
+/** A fixed budget on every caller, legacy file keys included, for routes that check a secret. */
+export const limitAttempts = <P, S, B, Q>(
+    limiter: TokenBucketRateLimiter,
+    perMinute: number
+): RequestHandler<P, S, B, Q> => {
+    return (req, res, next) => {
+        if (!limiter.enabled) return next()
+
+        const key = req.apiClient ? bucketKey(req.apiClient) : "anonymous"
+        enforce(limiter, key, perMinute, res, next)
     }
 }
 

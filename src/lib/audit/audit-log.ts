@@ -6,9 +6,13 @@ export type AuditOutcome = "success" | "failure"
 
 export type AuditRecord = {
     action: string
-    /** At least one actor is set; client-credential tokens carry a client id and no Bungie id. */
+    /**
+     * Client-credential tokens carry a client id and no Bungie id. Both are absent on routes
+     * that audit anonymous callers.
+     */
     actorBungieMembershipId?: string
     actorClientId?: string
+    apiKeyId?: string
     method: string
     route: string
     outcome: AuditOutcome
@@ -26,6 +30,7 @@ export const writeAuditLog = (record: AuditRecord): void => {
             ? { actor_bungie_membership_id: record.actorBungieMembershipId }
             : {}),
         ...(record.actorClientId ? { actor_client_id: record.actorClientId } : {}),
+        ...(record.apiKeyId ? { api_key_id: record.apiKeyId } : {}),
         method: record.method,
         route: record.route,
         outcome: record.outcome,
