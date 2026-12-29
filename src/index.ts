@@ -9,6 +9,7 @@ import { attachDiscordContext } from "./auth/discord-context"
 import { attachUserAuth } from "./auth/user-context"
 import { servePrometheus } from "./integrations/prometheus/server"
 import { Logger } from "./lib/utils/logging"
+import { corsPreflight } from "./middleware/cors-preflight"
 import { errorHandler } from "./middleware/error-handler"
 import { clientLimiter, rateLimit } from "./middleware/rate-limit"
 import { sentryTracing } from "./middleware/sentry-tracing"
@@ -37,18 +38,7 @@ if (!process.env.PROD) {
 }
 
 // handle OPTIONS pre-flight requests before any other middleware
-app.options("*", (req, res) => {
-    if (req.path.startsWith("/admin")) {
-        res.header("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,DELETE,OPTIONS")
-    } else if (req.path.startsWith("/developer")) {
-        res.header("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS")
-    } else {
-        res.header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
-    }
-    res.header("Access-Control-Allow-Origin", "*")
-    res.header("Access-Control-Allow-Headers", "*")
-    res.sendStatus(204)
-})
+app.options("*", corsPreflight)
 
 // parse incoming request body with json, apply the router, handle any uncaught errors
 app.use(
