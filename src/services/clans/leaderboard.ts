@@ -23,6 +23,12 @@ const validateColumn = (column: (typeof clanLeaderboardSortColumns)[number]) => 
     }
 }
 
+/** Ties break on group_id so that pages and positions agree */
+const orderBy = (column: (typeof clanLeaderboardSortColumns)[number]) => {
+    validateColumn(column)
+    return `${column} DESC, group_id`
+}
+
 export const getClanLeaderboard = async ({
     skip,
     take,
@@ -32,8 +38,6 @@ export const getClanLeaderboard = async ({
     take: number
     column: (typeof clanLeaderboardSortColumns)[number]
 }) => {
-    validateColumn(column)
-
     return await pgReader.queryRows<ClanLeaderboardEntry>(
         `SELECT
             JSONB_BUILD_OBJECT(
@@ -57,7 +61,7 @@ export const getClanLeaderboard = async ({
             "weighted_contest_score" AS "weightedContestScore"
         FROM clan_leaderboard
         INNER JOIN clan USING (group_id)
-        ORDER BY ${column} DESC
+        ORDER BY ${orderBy(column)}
         OFFSET $1
         LIMIT $2`,
         {
@@ -71,4 +75,33 @@ export const getClanLeaderboard = async ({
             }
         }
     )
+}
+
+/** The page holding the clan, or null when it is not on the leaderboard */
+export const searchClanLeaderboard = async ({
+    groupId,
+    take,
+    column
+}: {
+    groupId: bigint | string
+    take: number
+    column: (typeof clanLeaderboardSortColumns)[number]
+}) => {
+    const result = await pgReader.queryRow<{ position: number }>(
+        `SELECT "position"
+        FROM (
+            SELECT group_id, (ROW_NUMBER() OVER (ORDER BY ${orderBy(column)}))::int AS "position"
+            FROM clan_leaderboard
+            INNER JOIN clan USING (group_id)
+        ) AS ranked
+        WHERE group_id = $1::bigint`,
+        { params: [groupId], timeoutMillis: QueryBudgetMs.leaderboard }
+    )
+    if (!result) return null
+
+    const page = Math.ceil(result.position / take)
+    return {
+        page,
+        entries: await getClanLeaderboard({ skip: (page - 1) * take, take, column })
+    }
 }
