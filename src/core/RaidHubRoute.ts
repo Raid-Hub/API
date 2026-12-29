@@ -218,10 +218,22 @@ export class RaidHubRoute<
         }
     }
 
+    /** Applies to every response a route's own cacheControl does not override. */
+    private defaultCachePolicy: RequestHandler<
+        z.output<Params>,
+        any,
+        z.output<Body>,
+        z.output<Query>
+    > = (_req, res, next) => {
+        res.setHeader("Cache-Control", "no-store")
+        next()
+    }
+
     /** Router to mount at a path (use with router.use(path, route.mountable)) */
     get mountable() {
         return this.expressRouter[this.method](
             "/",
+            this.defaultCachePolicy,
             durationMetrics(this.getFullPath()),
             regionMetrics(),
             requestLogging(),

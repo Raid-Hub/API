@@ -218,6 +218,6 @@ describe("activities middleware", () => {
         const res = await request(app).get("/test/3611686018488107374")
 
         expect(res.status).toBe(404)
-        expect(res.headers["cache-control"]).toBeUndefined()
+        expect(res.headers["cache-control"]).toBe("no-store")
     })
 })

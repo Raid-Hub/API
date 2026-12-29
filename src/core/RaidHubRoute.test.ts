@@ -4,12 +4,13 @@ import { adminProtected } from "@/auth/admin"
 import { generateJWT } from "@/auth/jwt"
 import { attachUserAuth } from "@/auth/user-context"
 import * as auditLog from "@/lib/audit/audit-log"
+import { cacheControl } from "@/middleware/cache-control"
 import { errorHandler } from "@/middleware/error-handler"
 import { ErrorCode } from "@/schema/errors/ErrorCode"
 import { zBigIntString, zDigitString } from "@/schema/input"
 import { zInt64 } from "@/schema/output"
 
-import express from "express"
+import express, { type RequestHandler } from "express"
 import request from "supertest"
 import { z } from "zod"
 
@@ -406,5 +407,51 @@ describe("test raidhub route openapi gen", () => {
         expect(openapi.request.query).toBeUndefined()
         expect(openapi.request.body).toBeUndefined()
         expect(openapi.responses).toHaveProperty("200")
+    })
+})
+
+describe("RaidHubRoute cache policy", () => {
+    const build = (middleware?: RequestHandler[]) => {
+        const route = new RaidHubRoute({
+            method: "get",
+            description: "cache policy route",
+            query: z.object({ fail: z.string().optional() }),
+            middleware,
+            handler: async ({ query }) =>
+                query.fail
+                    ? RaidHubRoute.fail(ErrorCode.InstanceNotFoundError, { instanceId: "1" })
+                    : RaidHubRoute.ok({ secret: "s" }),
+            response: {
+                success: { statusCode: 200, schema: z.object({ secret: z.string() }).strict() },
+                errors: [
+                    {
+                        code: ErrorCode.InstanceNotFoundError,
+                        statusCode: 404,
+                        schema: z.object({ instanceId: z.string() })
+                    }
+                ]
+            }
+        })
+        return express().use("/", route.mountable)
+    }
+
+    test("a route with no cache policy is never stored, so keys and tokens stay off disk", async () => {
+        const res = await request(build()).get("/")
+
+        expect(res.status).toBe(200)
+        expect(res.headers["cache-control"]).toBe("no-store")
+    })
+
+    test("a route's own cache policy replaces the default on success", async () => {
+        const res = await request(build([cacheControl(30)])).get("/")
+
+        expect(res.headers["cache-control"]).toBe("max-age=30")
+    })
+
+    test("a failure on a cached route is never stored, so a missing run is not remembered", async () => {
+        const res = await request(build([cacheControl(30)])).get("/?fail=1")
+
+        expect(res.status).toBe(404)
+        expect(res.headers["cache-control"]).toBe("no-store")
     })
 })
