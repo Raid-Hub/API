@@ -23,7 +23,7 @@ export const getRollingWeaponMeta = async ({
                     SUM(wm.usage_count)::Int AS totalUsage,
                     SUM(wm.kill_count)::Int AS totalKills,
                     SUM(wm.precision_kill_count)::Int AS totalPrecisionKills
-                FROM weapon_meta_by_hour AS wm
+                FROM weapon_meta_by_hour_live AS wm
                 INNER JOIN weapon_definition AS wd ON wm.weapon_hash = wd.hash
                 WHERE wm.hour BETWEEN toStartOfHour(now() - INTERVAL 1 WEEK) AND toStartOfHour(now())
                 GROUP BY wd.slot, wd.canonical_hash

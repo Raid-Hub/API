@@ -8,6 +8,8 @@ import { getRollingWeaponMeta } from "./rolling-weapon-meta"
 const CANONICAL = 4290000001
 const HOLOFOIL = 4290000002
 const RESKIN = 4290000003
+const INSTANCE = "999000000801"
+const LEVIATHAN = 2693136600 // a seeded activity hash
 
 const fixtureDb = getFixturePool()
 
@@ -16,7 +18,41 @@ const removeFixtures = async () => {
         CANONICAL
     ])
     await getClickhouseClient().command({
-        query: `ALTER TABLE weapon_meta_by_hour DELETE WHERE weapon_hash IN (${CANONICAL}, ${HOLOFOIL}, ${RESKIN}) SETTINGS mutations_sync = 1`
+        query: `DELETE FROM instance_replica WHERE instance_id = ${INSTANCE}`
+    })
+}
+
+const addRun = async (version: number) => {
+    const completedAt = new Date(Date.now() - 60_000).toISOString().slice(0, 19).replace("T", " ")
+    const weapons: [number, number, number][] = [
+        [CANONICAL, 10, 4],
+        [HOLOFOIL, 10, 2],
+        [HOLOFOIL, 10, 3],
+        [RESKIN, 10, 2],
+        [RESKIN, 10, 2],
+        [RESKIN, 10, 2]
+    ]
+    await getClickhouseClient().insert({
+        table: "instance_replica",
+        format: "JSONEachRow",
+        values: [
+            {
+                instance_id: INSTANCE,
+                hash: LEVIATHAN,
+                date_started: completedAt,
+                date_completed: completedAt,
+                version,
+                players: weapons.map(([weaponHash, kills, precisionKills]) => ({
+                    characters: [
+                        {
+                            weapons: [
+                                { weapon_hash: weaponHash, kills, precision_kills: precisionKills }
+                            ]
+                        }
+                    ]
+                }))
+            }
+        ]
     })
 }
 
@@ -30,12 +66,9 @@ beforeAll(async () => {
         FROM (VALUES ($1::bigint, '/plain.jpg'), ($2::bigint, '/holofoil.jpg'), ($3::bigint, '/reskin.jpg')) AS v(hash, icon)`,
         [CANONICAL, HOLOFOIL, RESKIN]
     )
-    await getClickhouseClient().command({
-        query: `INSERT INTO weapon_meta_by_hour VALUES
-            (toStartOfHour(now()), 1, ${CANONICAL}, 1, 10, 4),
-            (toStartOfHour(now()), 1, ${HOLOFOIL}, 2, 20, 5),
-            (toStartOfHour(now()), 1, ${RESKIN}, 3, 30, 6)`
-    })
+    // written twice, as when the copy rewrites a run before ClickHouse merges the older row away
+    await addRun(1)
+    await addRun(2)
 })
 
 afterAll(removeFixtures)
