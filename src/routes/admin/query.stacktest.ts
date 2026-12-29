@@ -81,7 +81,8 @@ describe("admin query syntax error", () => {
         expect(result.type).toBe("err")
         if (result.type !== "err") throw new Error("Expected query to be rejected")
         expect(result.code).toBe(ErrorCode.AdminQuerySyntaxError)
-        expect(result.parsed.code).toBe("25006")
+        const error = adminQueryRoute.errors[0].schema.parse(result.parsed)
+        expect(error.code).toBe("25006")
     })
 
     test("syntax errors return the submitted query and its position", async () => {
@@ -90,8 +91,9 @@ describe("admin query syntax error", () => {
 
         expect(result.type).toBe("err")
         if (result.type !== "err") throw new Error("Expected a syntax error")
-        expect(result.parsed.line).toBe(query)
-        expect(result.parsed.position).toBeGreaterThan(0)
-        expect(result.parsed.position).toBeLessThanOrEqual(query.length + 1)
+        const error = adminQueryRoute.errors[0].schema.parse(result.parsed)
+        expect(error.line).toBe(query)
+        expect(error.position).toBeGreaterThan(0)
+        expect(error.position).toBeLessThanOrEqual(query.length + 1)
     })
 })
