@@ -33,6 +33,12 @@ export const zClan = registry.register(
     })
 )
 
+export type ClanSearchResult = z.input<typeof zClanSearchResult>
+export const zClanSearchResult = registry.register(
+    "ClanSearchResult",
+    zClan.pick({ groupId: true, name: true, callSign: true, clanBannerData: true })
+)
+
 export type ClanLeaderboardAggregateStats = z.input<typeof zClanLeaderboardAggregateStats>
 export const zClanLeaderboardAggregateStats = registry.register(
     "ClanLeaderboardAggregateStats",
