@@ -9,7 +9,7 @@ export const getDailyPlayerPopulation = async () => {
                         hour, 
                         activity_id, 
                         SUM(player_count)::UInt32 AS total_player_count
-                    FROM player_population_by_hour
+                    FROM player_population_by_hour_live
                     WHERE hour BETWEEN toStartOfHour(now() - INTERVAL 1 DAY) AND toStartOfHour(now())
                     GROUP BY hour, activity_id
                 )
