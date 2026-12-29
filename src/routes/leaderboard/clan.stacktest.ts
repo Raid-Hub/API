@@ -10,7 +10,7 @@ describe("clan leaderboard 200", () => {
         expectOk(result)
         if (result.type === "ok") {
             const count = Number(query?.count ?? 50)
-            assertClanLeaderboardPage(result.parsed, count)
+            assertClanLeaderboardPage(result.parsed.entries, count)
         }
     }
 

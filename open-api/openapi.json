@@ -41,6 +41,7 @@
           "PantheonVersionNotFoundError",
           "InvalidActivityVersionComboError",
           "ClanNotFoundError",
+          "ClanNotOnLeaderboardError",
           "TaxiAccountInUseError",
           "AdminQuerySyntaxError",
           "InsufficientPermissionsError",
@@ -1360,6 +1361,30 @@
           }
         ]
       },
+      "LeaderboardPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 100,
+            "default": 50
+          },
+          "search": {
+            "type": "string",
+            "pattern": "^\\d+n?$"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 100000,
+            "default": 1,
+            "description": "Page number of leaderboard data. Ignored if `search` is provided. Defaults to 1"
+          }
+        },
+        "description": "Pagination parameters for leaderboard data"
+      },
       "TeamLeaderboardEntry": {
         "type": "object",
         "properties": {
@@ -1421,30 +1446,6 @@
           "world-first-rankings",
           "in-raid-time"
         ]
-      },
-      "LeaderboardPagination": {
-        "type": "object",
-        "properties": {
-          "count": {
-            "type": "integer",
-            "minimum": 10,
-            "maximum": 100,
-            "default": 50
-          },
-          "search": {
-            "type": "string",
-            "pattern": "^\\d+n?$"
-          },
-          "page": {
-            "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
-            "maximum": 100000,
-            "default": 1,
-            "description": "Page number of leaderboard data. Ignored if `search` is provided. Defaults to 1"
-          }
-        },
-        "description": "Pagination parameters for leaderboard data"
       },
       "ActivityDefinition": {
         "type": "object",
@@ -3343,10 +3344,37 @@
         ]
       },
       "LeaderboardClanResponse": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/ClanLeaderboardEntry"
-        }
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClanLeaderboardEntry"
+            }
+          }
+        },
+        "required": ["page", "count", "entries"],
+        "additionalProperties": false
+      },
+      "ClanNotOnLeaderboardError": {
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "format": "int64"
+          }
+        },
+        "required": ["groupId"]
       },
       "PgcrResponse": {
         "type": "object",
@@ -8459,7 +8487,7 @@
     },
     "/leaderboard/clan": {
       "get": {
-        "description": "Get a page of the clan leaderboard based on query parameters",
+        "description": "Get a page of the clan leaderboard. Pass a group id as `search` to get the page holding that clan.",
         "summary": "/leaderboard/clan",
         "parameters": [
           {
@@ -8475,11 +8503,21 @@
           },
           {
             "schema": {
+              "type": "string",
+              "pattern": "^\\d+n?$"
+            },
+            "required": false,
+            "name": "search",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "integer",
               "minimum": 0,
               "exclusiveMinimum": true,
               "maximum": 100000,
-              "default": 1
+              "default": 1,
+              "description": "Page number of leaderboard data. Ignored if `search` is provided. Defaults to 1"
             },
             "required": false,
             "name": "page",
@@ -8609,6 +8647,34 @@
                     },
                     "error": {
                       "$ref": "#/components/schemas/InsufficientPermissionsError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ClanNotOnLeaderboardError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["ClanNotOnLeaderboardError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/ClanNotOnLeaderboardError"
                     }
                   },
                   "required": ["minted", "success", "code", "error"]
