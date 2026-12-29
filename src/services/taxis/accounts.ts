@@ -41,7 +41,6 @@ const getApprovedIds = async () => {
 }
 
 // A run is affected when the account left it early and someone else in it still counts.
-// LIMIT 1 BY drops the second copy of a run ClickHouse has not merged yet.
 const getActivity = async (membershipIds: string[]) => {
     const response = await getClickhouseClient().query({
         format: "JSON",
@@ -66,10 +65,9 @@ const getActivity = async (membershipIds: string[]) => {
                     players.membership_id AS member_ids,
                     players.completed AS member_completed,
                     players.time_played_seconds AS member_seconds
-                FROM instance
+                FROM instance_live
                 WHERE date_completed >= now() - toIntervalDay({days:UInt32})
                     AND hasAny(players.membership_id, arrayMap(x -> toInt64(x), {ids:Array(String)}))
-                LIMIT 1 BY instance_id
             )
             ARRAY JOIN member_ids AS pid, member_completed AS done, member_seconds AS seconds_played
             WHERE has(arrayMap(x -> toInt64(x), {ids:Array(String)}), pid)

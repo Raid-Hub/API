@@ -20,7 +20,7 @@ const fixtureDb = getFixturePool()
 const clean = async () => {
     await fixtureDb.query(`DELETE FROM core.bot_account WHERE membership_id = $1::bigint`, [taxi])
     await getClickhouseClient().command({
-        query: `DELETE FROM instance WHERE instance_id IN (${[assisted, taxiAlone, stayed, longAgo]})`
+        query: `DELETE FROM instance_replica WHERE instance_id IN (${[assisted, taxiAlone, stayed, longAgo]})`
     })
     await fixtureDb.query(`DELETE FROM core.player WHERE membership_id = ANY($1::bigint[])`, [
         [taxi, human]
@@ -33,7 +33,7 @@ const addRun = async (instanceId: string, players: [string, boolean, number][], 
         .slice(0, 19)
         .replace("T", " ")
     await getClickhouseClient().insert({
-        table: "instance",
+        table: "instance_replica",
         format: "JSONEachRow",
         values: [
             {
@@ -69,7 +69,7 @@ beforeAll(async () => {
         [taxi, false, 19]
     ])
     await addRun(taxiAlone, [[taxi, false, 19]])
-    // ClickHouse can hold a run twice until it merges the parts.
+    // The copy can write a run again before ClickHouse merges the older row away.
     await addRun(taxiAlone, [[taxi, false, 19]])
     await addRun(longAgo, [[taxi, false, 19]], 45)
     await addRun(stayed, [
