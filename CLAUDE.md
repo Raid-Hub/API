@@ -25,6 +25,7 @@ CI (`test.yml`, `static-checks.yml`) runs on every pushed branch except `main` a
 - Prettier: 4 spaces, no semicolons, double quotes. A pre-commit hook runs lint-staged.
 - Handlers return `RaidHubRoute.ok(...)` or `RaidHubRoute.fail(code, err)`; declare every failure code in the route's `errors`.
 - No new `patch`-style mocking of our own modules; mock only process boundaries (`amqplib`, network). Use `bun:test`.
+- Responses are `no-store` unless the route adds `cacheControl`; add it only for data that is safe to reuse.
 - Comments only for non-obvious invariants, never for the change itself.
 
 ## Guard rails
