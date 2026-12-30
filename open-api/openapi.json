@@ -1639,6 +1639,38 @@
           "url": "https://cdn.raidhub.io/content/splash/vog/medium.jpg"
         }
       },
+      "SeasonDefinition": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["id", "name", "startDate"],
+        "additionalProperties": false,
+        "description": "A season in the RaidHub database. It runs until the next season's start date.",
+        "examples": [
+          {
+            "id": 1,
+            "name": "Red War",
+            "startDate": "2017-09-06T09:00:00.000Z"
+          },
+          {
+            "id": 3,
+            "name": "Warmind",
+            "startDate": "2018-05-08T18:00:00.000Z"
+          }
+        ]
+      },
       "VersionDefinition": {
         "type": "object",
         "properties": {
@@ -2527,6 +2559,13 @@
               "$ref": "#/components/schemas/FeatDefinition"
             }
           },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeasonDefinition"
+            },
+            "description": "Every season, oldest first"
+          },
           "splashUrls": {
             "type": "object",
             "additionalProperties": {
@@ -2579,6 +2618,7 @@
           "versionsForActivity",
           "rankingTiers",
           "feats",
+          "seasons",
           "splashUrls",
           "versionSplashUrls",
           "checkpointNames",

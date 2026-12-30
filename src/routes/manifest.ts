@@ -3,6 +3,7 @@ import { cacheControl } from "@/middleware/cache-control"
 import { zActivityDefinition } from "@/schema/components/ActivityDefinition"
 import { zFeatDefinition } from "@/schema/components/FeatDefinition"
 import { zImageContentData } from "@/schema/components/ImageContentData"
+import { zSeasonDefinition } from "@/schema/components/SeasonDefinition"
 import { zVersionDefinition } from "@/schema/components/VersionDefinition"
 import { zNaturalNumber, zNumericalRecordKey } from "@/schema/output"
 import {
@@ -13,6 +14,7 @@ import {
     listActivityDefinitions,
     listFeatDefinitions,
     listHashes,
+    listSeasonDefinitions,
     listVersionDefinitions
 } from "@/services/manifest/definitions"
 import {
@@ -115,6 +117,9 @@ export const manifestRoute = new RaidHubRoute({
                         })
                     ),
                     feats: z.array(zFeatDefinition),
+                    seasons: z.array(zSeasonDefinition).openapi({
+                        description: "Every season, oldest first"
+                    }),
                     splashUrls: z
                         .record(zNumericalRecordKey(), z.array(zImageContentData))
                         .openapi({
@@ -142,12 +147,13 @@ export const manifestRoute = new RaidHubRoute({
     handler: async () => {
         const activitiesPromise = listActivityDefinitions()
         const versionsPromise = listVersionDefinitions()
-        const [activities, versions, hashes, feats, splashUrls, versionSplashUrls] =
+        const [activities, versions, hashes, feats, seasons, splashUrls, versionSplashUrls] =
             await Promise.all([
                 activitiesPromise,
                 versionsPromise,
                 listHashes(),
                 listFeatDefinitions(),
+                listSeasonDefinitions(),
                 activitiesPromise.then(generateSplashUrls),
                 versionsPromise.then(generateVersionSplashUrls)
             ])
@@ -213,6 +219,7 @@ export const manifestRoute = new RaidHubRoute({
             versionsForActivity: versionsForActivity,
             rankingTiers: TierBreaks,
             feats: feats,
+            seasons,
             splashUrls: splashUrls,
             versionSplashUrls: versionSplashUrls,
             checkpointNames: getCheckpointNamesForRaids(listedRaidIds),
