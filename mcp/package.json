@@ -1,21 +1,41 @@
 {
   "name": "raidhub-mcp",
   "version": "0.1.0",
-  "description": "Read-only MCP server for the RaidHub API",
+  "mcpName": "io.raidhub/mcp",
+  "description": "Read-only MCP server for the RaidHub API: Destiny 2 raid stats, leaderboards and clans",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "destiny-2",
+    "raidhub"
+  ],
+  "homepage": "https://raidhub.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Raid-Hub/API.git",
+    "directory": "mcp"
+  },
   "type": "module",
-  "private": true,
   "bin": {
-    "raidhub-mcp": "./src/index.ts"
+    "raidhub-mcp": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
   },
   "scripts": {
     "start": "bun run ./src/index.ts",
-    "test": "bun test"
-  },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.0",
-    "zod": "^3.22.4"
+    "start:http": "bun run ./src/serve.ts",
+    "build": "bun build ./src/index.ts ./src/serve.ts --target=node --outdir dist --banner '#!/usr/bin/env node'",
+    "test": "bun test",
+    "prepublishOnly": "bun run build"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.22.4",
     "bun-types": "^1.0.35"
   }
 }
