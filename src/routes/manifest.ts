@@ -3,6 +3,7 @@ import { cacheControl } from "@/middleware/cache-control"
 import { zActivityDefinition } from "@/schema/components/ActivityDefinition"
 import { zFeatDefinition } from "@/schema/components/FeatDefinition"
 import { zImageContentData } from "@/schema/components/ImageContentData"
+import { zModifierDefinition } from "@/schema/components/ModifierDefinition"
 import { zSeasonDefinition } from "@/schema/components/SeasonDefinition"
 import { zVersionDefinition } from "@/schema/components/VersionDefinition"
 import { zNaturalNumber, zNumericalRecordKey } from "@/schema/output"
@@ -14,6 +15,7 @@ import {
     listActivityDefinitions,
     listFeatDefinitions,
     listHashes,
+    listModifierDefinitions,
     listSeasonDefinitions,
     listVersionDefinitions
 } from "@/services/manifest/definitions"
@@ -117,6 +119,10 @@ export const manifestRoute = new RaidHubRoute({
                         })
                     ),
                     feats: z.array(zFeatDefinition),
+                    modifiers: z.array(zModifierDefinition).openapi({
+                        description:
+                            "Names for the hashes in modifierHashes, including modifiers Bungie has removed from its manifest"
+                    }),
                     seasons: z.array(zSeasonDefinition).openapi({
                         description: "Every season, oldest first"
                     }),
@@ -147,16 +153,25 @@ export const manifestRoute = new RaidHubRoute({
     handler: async () => {
         const activitiesPromise = listActivityDefinitions()
         const versionsPromise = listVersionDefinitions()
-        const [activities, versions, hashes, feats, seasons, splashUrls, versionSplashUrls] =
-            await Promise.all([
-                activitiesPromise,
-                versionsPromise,
-                listHashes(),
-                listFeatDefinitions(),
-                listSeasonDefinitions(),
-                activitiesPromise.then(generateSplashUrls),
-                versionsPromise.then(generateVersionSplashUrls)
-            ])
+        const [
+            activities,
+            versions,
+            hashes,
+            feats,
+            modifiers,
+            seasons,
+            splashUrls,
+            versionSplashUrls
+        ] = await Promise.all([
+            activitiesPromise,
+            versionsPromise,
+            listHashes(),
+            listFeatDefinitions(),
+            listModifierDefinitions(),
+            listSeasonDefinitions(),
+            activitiesPromise.then(generateSplashUrls),
+            versionsPromise.then(generateVersionSplashUrls)
+        ])
         const raids = activities.filter(a => a.isRaid)
         const pantheonIds = sortPantheonActivityIds(activities, getPantheonActivityIds(activities))
         const { pantheonVersionIds, pantheonSunsetVersionIds } = getPantheonVersionIds(
@@ -219,6 +234,7 @@ export const manifestRoute = new RaidHubRoute({
             versionsForActivity: versionsForActivity,
             rankingTiers: TierBreaks,
             feats: feats,
+            modifiers,
             seasons,
             splashUrls: splashUrls,
             versionSplashUrls: versionSplashUrls,
