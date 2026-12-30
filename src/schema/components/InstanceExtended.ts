@@ -11,9 +11,9 @@ export const zInstanceExtended = zInstance
         leaderboardRank: zNaturalNumber().nullable(),
         isGauntletRace: z.boolean(),
         metadata: zInstanceMetadata,
-        surgeHashes: z.array(zUInt32()).nullable().openapi({
+        modifierHashes: z.array(zUInt32()).nullable().openapi({
             description:
-                "Activity modifier hashes of the surges on a Master raid when the run started. Null for other difficulties, and when no surges were recorded for that time."
+                "Hashes of the activity modifiers, such as surges, on a Master raid when the run started. Null for other difficulties, and when none were recorded for that time."
         }),
         players: z.array(zInstancePlayerExtended)
     })

@@ -378,7 +378,7 @@ describe("getInstance isContest (Desert Perpetual / pgcr 16326292274)", () => {
     })
 })
 
-describe("getInstanceExtended surgeHashes", () => {
+describe("getInstanceExtended modifierHashes", () => {
     const solar = 426976067
     const strand = 3810297122
     const ids = { master: "999000000731", early: "999000000732", standard: "999000000733" }
@@ -425,18 +425,18 @@ describe("getInstanceExtended surgeHashes", () => {
 
     afterAll(deleteFixtures)
 
-    test("returns the surges in force when a Master run started", async () => {
+    test("returns the modifiers in force when a Master run started", async () => {
         const data = await getInstanceExtended(ids.master)
-        expect(data!.surgeHashes).toEqual([solar, strand])
+        expect(data!.modifierHashes).toEqual([solar, strand])
     })
 
     test("is null when no range covers the start time", async () => {
         const data = await getInstanceExtended(ids.early)
-        expect(data!.surgeHashes).toBeNull()
+        expect(data!.modifierHashes).toBeNull()
     })
 
-    test("is null for a difficulty without surges", async () => {
+    test("is null for a difficulty without modifiers", async () => {
         const data = await getInstanceExtended(ids.standard)
-        expect(data!.surgeHashes).toBeNull()
+        expect(data!.modifierHashes).toBeNull()
     })
 })
