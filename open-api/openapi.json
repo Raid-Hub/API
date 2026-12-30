@@ -1650,23 +1650,34 @@
           "name": {
             "type": "string"
           },
+          "shortName": {
+            "type": "string"
+          },
+          "dlc": {
+            "type": "string",
+            "description": "The expansion the season belongs to"
+          },
           "startDate": {
             "type": "string",
             "format": "date-time"
           }
         },
-        "required": ["id", "name", "startDate"],
+        "required": ["id", "name", "shortName", "dlc", "startDate"],
         "additionalProperties": false,
         "description": "A season in the RaidHub database. It runs until the next season's start date.",
         "examples": [
           {
             "id": 1,
             "name": "Red War",
+            "shortName": "Red War",
+            "dlc": "Vanilla",
             "startDate": "2017-09-06T09:00:00.000Z"
           },
           {
             "id": 3,
             "name": "Warmind",
+            "shortName": "Warmind",
+            "dlc": "Warmind",
             "startDate": "2018-05-08T18:00:00.000Z"
           }
         ]

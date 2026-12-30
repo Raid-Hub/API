@@ -9,6 +9,8 @@ export const zSeasonDefinition = registry.register(
         .object({
             id: zNaturalNumber(),
             name: z.string(),
+            shortName: z.string(),
+            dlc: z.string().openapi({ description: "The expansion the season belongs to" }),
             startDate: zISO8601DateString()
         })
         .strict()
@@ -16,8 +18,20 @@ export const zSeasonDefinition = registry.register(
             description:
                 "A season in the RaidHub database. It runs until the next season's start date.",
             examples: [
-                { id: 1, name: "Red War", startDate: new Date("2017-09-06T09:00:00Z") },
-                { id: 3, name: "Warmind", startDate: new Date("2018-05-08T18:00:00Z") }
+                {
+                    id: 1,
+                    name: "Red War",
+                    shortName: "Red War",
+                    dlc: "Vanilla",
+                    startDate: new Date("2017-09-06T09:00:00Z")
+                },
+                {
+                    id: 3,
+                    name: "Warmind",
+                    shortName: "Warmind",
+                    dlc: "Warmind",
+                    startDate: new Date("2018-05-08T18:00:00Z")
+                }
             ]
         })
 )

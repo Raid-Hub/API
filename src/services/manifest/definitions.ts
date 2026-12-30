@@ -121,6 +121,8 @@ export const listSeasonDefinitions = async () => {
         `SELECT
             id::int,
             long_name AS "name",
+            short_name AS "shortName",
+            dlc,
             start_date AS "startDate"
         FROM definitions.season
         ORDER BY id`
