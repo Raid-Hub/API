@@ -2,6 +2,7 @@ import { pgReader } from "@/integrations/postgres"
 import { convertUInt32Value } from "@/integrations/postgres/transformer"
 import { ActivityDefinition } from "@/schema/components/ActivityDefinition"
 import { FeatDefinition } from "@/schema/components/FeatDefinition"
+import { ModifierDefinition } from "@/schema/components/ModifierDefinition"
 import { SeasonDefinition } from "@/schema/components/SeasonDefinition"
 import { VersionDefinition } from "@/schema/components/VersionDefinition"
 
@@ -111,6 +112,22 @@ export const listFeatDefinitions = async () => {
             transformers: {
                 hash: convertUInt32Value,
                 skullHash: convertUInt32Value
+            }
+        }
+    )
+}
+
+export const listModifierDefinitions = async () => {
+    return await pgReader.queryRows<ModifierDefinition>(
+        `SELECT
+            hash,
+            name,
+            description,
+            icon_path AS "iconPath"
+        FROM definitions.activity_modifier_definition`,
+        {
+            transformers: {
+                hash: convertUInt32Value
             }
         }
     )

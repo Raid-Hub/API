@@ -1639,6 +1639,28 @@
           "url": "https://cdn.raidhub.io/content/splash/vog/medium.jpg"
         }
       },
+      "ModifierDefinition": {
+        "type": "object",
+        "properties": {
+          "hash": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "uint32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "iconPath": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": ["hash", "name", "description", "iconPath"],
+        "additionalProperties": false
+      },
       "SeasonDefinition": {
         "type": "object",
         "properties": {
@@ -2570,6 +2592,13 @@
               "$ref": "#/components/schemas/FeatDefinition"
             }
           },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModifierDefinition"
+            },
+            "description": "Names for the hashes in modifierHashes, including modifiers Bungie has removed from its manifest"
+          },
           "seasons": {
             "type": "array",
             "items": {
@@ -2629,6 +2658,7 @@
           "versionsForActivity",
           "rankingTiers",
           "feats",
+          "modifiers",
           "seasons",
           "splashUrls",
           "versionSplashUrls",
