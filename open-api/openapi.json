@@ -2943,6 +2943,16 @@
               "metadata": {
                 "$ref": "#/components/schemas/InstanceMetadata"
               },
+              "modifierHashes": {
+                "type": "array",
+                "nullable": true,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "format": "uint32"
+                },
+                "description": "Hashes of the activity modifiers, such as surges, in force on this raid and difficulty when the run started. Null when none were recorded."
+              },
               "players": {
                 "type": "array",
                 "items": {
@@ -2954,6 +2964,7 @@
               "leaderboardRank",
               "isGauntletRace",
               "metadata",
+              "modifierHashes",
               "players"
             ],
             "additionalProperties": false

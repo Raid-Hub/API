@@ -73,11 +73,28 @@ export async function getInstance(instanceId: bigint | string): Promise<Instance
     return attachDifficultyTier(instance)
 }
 
+/** Modifiers in force on the run's raid and difficulty when it started, or null when none were recorded. */
+async function getModifierHashes(instanceId: bigint | string): Promise<number[] | null> {
+    const row = await pgReader.queryRow<{ modifierHashes: number[] }>(
+        `SELECT am.modifier_hashes AS "modifierHashes"
+        FROM instance
+        INNER JOIN activity_version av USING (hash)
+        INNER JOIN activity_modifier am ON am.activity_id = av.activity_id
+            AND am.version_id = av.version_id
+            AND tstzrange(am.starts_at, am.ends_at, '[)') @> instance.date_started
+        WHERE instance.instance_id = $1::bigint`,
+        { params: [instanceId], transformers: { modifierHashes: convertUInt32Value } }
+    )
+
+    return row?.modifierHashes ?? null
+}
+
 export async function getInstanceExtended(
     instanceId: bigint | string
 ): Promise<InstanceExtended | null> {
     const instanceQuery = getInstance(instanceId)
     const leaderboardEntryPromise = getLeaderboardEntryForInstance(instanceId)
+    const modifierHashesPromise = getModifierHashes(instanceId)
     const instancePlayersPromise = pgReader.queryRows<InstancePlayerExtended>(
         `
         SELECT 
@@ -181,6 +198,7 @@ export async function getInstanceExtended(
             leaderboardRank: leaderboardEntry?.rank ?? null,
             isGauntletRace: leaderboardEntry?.isGauntletRace ?? false,
             metadata: await instanceMetadataPromise,
+            modifierHashes: await modifierHashesPromise,
             players: onlyTaxis ? rows.map(row => ({ ...row, isExcludedTaxi: false })) : rows
         }
     })

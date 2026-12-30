@@ -1,4 +1,4 @@
-import { zNaturalNumber } from "@/schema/output"
+import { zNaturalNumber, zUInt32 } from "@/schema/output"
 import { z } from "zod"
 import { zInstance } from "./Instance"
 import { zInstanceMetadata } from "./InstanceMetadata"
@@ -11,6 +11,10 @@ export const zInstanceExtended = zInstance
         leaderboardRank: zNaturalNumber().nullable(),
         isGauntletRace: z.boolean(),
         metadata: zInstanceMetadata,
+        modifierHashes: z.array(zUInt32()).nullable().openapi({
+            description:
+                "Hashes of the activity modifiers, such as surges, in force on this raid and difficulty when the run started. Null when none were recorded."
+        }),
         players: z.array(zInstancePlayerExtended)
     })
     .openapi({
