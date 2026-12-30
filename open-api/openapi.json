@@ -2943,6 +2943,16 @@
               "metadata": {
                 "$ref": "#/components/schemas/InstanceMetadata"
               },
+              "surgeHashes": {
+                "type": "array",
+                "nullable": true,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "format": "uint32"
+                },
+                "description": "Activity modifier hashes of the surges on a Master raid when the run started. Null for other difficulties, and when no surges were recorded for that time."
+              },
               "players": {
                 "type": "array",
                 "items": {
@@ -2954,6 +2964,7 @@
               "leaderboardRank",
               "isGauntletRace",
               "metadata",
+              "surgeHashes",
               "players"
             ],
             "additionalProperties": false

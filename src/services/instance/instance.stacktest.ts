@@ -377,3 +377,66 @@ describe("getInstance isContest (Desert Perpetual / pgcr 16326292274)", () => {
         expect(row.isContest).toBe(false)
     })
 })
+
+describe("getInstanceExtended surgeHashes", () => {
+    const solar = 426976067
+    const strand = 3810297122
+    const ids = { master: "999000000731", early: "999000000732", standard: "999000000733" }
+    const activityId = 14
+    const masterVersion = 4
+    const standardVersion = 1
+
+    const deleteFixtures = async () => {
+        await fixtureDb.query(
+            `DELETE FROM definitions.activity_modifier WHERE activity_id = $1 AND starts_at < '2019-01-01'`,
+            [activityId]
+        )
+        await fixtureDb.query(`DELETE FROM core.instance WHERE instance_id = ANY($1::bigint[])`, [
+            Object.values(ids)
+        ])
+    }
+
+    const insertRun = (instanceId: string, versionId: number, dateStarted: string) =>
+        fixtureDb.query(
+            `INSERT INTO core.instance (
+                instance_id, hash, score, flawless, completed, fresh, player_count, date_started, date_completed, duration, platform_type, is_whitelisted, skull_hashes
+            )
+            SELECT $1::bigint, hash, 0, false, true, true, 1, $4::timestamptz, $4::timestamptz + INTERVAL '10 minutes', 600, 3, false, ARRAY[]::bigint[]
+            FROM definitions.activity_version
+            WHERE activity_id = $2 AND version_id = $3
+            ORDER BY hash
+            LIMIT 1`,
+            [instanceId, activityId, versionId, dateStarted]
+        )
+
+    beforeAll(async () => {
+        await deleteFixtures()
+        for (const versionId of [masterVersion, standardVersion]) {
+            await fixtureDb.query(
+                `INSERT INTO definitions.activity_modifier (activity_id, version_id, starts_at, ends_at, modifier_hashes)
+                VALUES ($1, $2, '2018-01-09T17:00:00Z', '2018-01-16T17:00:00Z', $3)`,
+                [activityId, versionId, [solar, strand]]
+            )
+        }
+        await insertRun(ids.master, masterVersion, "2018-01-10T12:00:00Z")
+        await insertRun(ids.early, masterVersion, "2018-01-09T16:59:00Z")
+        await insertRun(ids.standard, standardVersion, "2018-01-10T12:00:00Z")
+    })
+
+    afterAll(deleteFixtures)
+
+    test("returns the surges in force when a Master run started", async () => {
+        const data = await getInstanceExtended(ids.master)
+        expect(data!.surgeHashes).toEqual([solar, strand])
+    })
+
+    test("is null when no range covers the start time", async () => {
+        const data = await getInstanceExtended(ids.early)
+        expect(data!.surgeHashes).toBeNull()
+    })
+
+    test("is null for a difficulty without surges", async () => {
+        const data = await getInstanceExtended(ids.standard)
+        expect(data!.surgeHashes).toBeNull()
+    })
+})
