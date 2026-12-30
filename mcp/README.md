@@ -8,7 +8,9 @@ Create a key at https://raidhub.io/account/api-keys.
 
     https://mcp.raidhub.io/mcp
 
-Send your key as `X-API-Key` or `Authorization: Bearer <key>`. Clients that sign in with OAuth only, such as claude.ai connectors, are not supported yet.
+Send your key as `X-API-Key` or `Authorization: Bearer <key>`.
+
+When the server is run with `AUTH_JWKS_URL` and `AUTH_ISSUER` set, it also accepts RaidHub access tokens (`Authorization: Bearer <token>`, audience `https://mcp.raidhub.io`) and publishes OAuth protected resource metadata at `/.well-known/oauth-protected-resource` (RFC 9728), which unauthenticated requests are pointed to by a `WWW-Authenticate` challenge. A token authenticates the caller but is not yet forwarded to the API, so tool calls made with one reach the API without a credential.
 
 Claude Code:
 
