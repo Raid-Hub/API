@@ -2,6 +2,7 @@ import { pgReader } from "@/integrations/postgres"
 import { convertUInt32Value } from "@/integrations/postgres/transformer"
 import { ActivityDefinition } from "@/schema/components/ActivityDefinition"
 import { FeatDefinition } from "@/schema/components/FeatDefinition"
+import { SeasonDefinition } from "@/schema/components/SeasonDefinition"
 import { VersionDefinition } from "@/schema/components/VersionDefinition"
 
 export const getActivityIdByPath = async (activityPath: string) => {
@@ -112,5 +113,18 @@ export const listFeatDefinitions = async () => {
                 skullHash: convertUInt32Value
             }
         }
+    )
+}
+
+export const listSeasonDefinitions = async () => {
+    return await pgReader.queryRows<SeasonDefinition>(
+        `SELECT
+            id::int,
+            long_name AS "name",
+            short_name AS "shortName",
+            dlc,
+            start_date AS "startDate"
+        FROM definitions.season
+        ORDER BY id`
     )
 }
