@@ -411,13 +411,11 @@ describe("getInstanceExtended modifierHashes", () => {
 
     beforeAll(async () => {
         await deleteFixtures()
-        for (const versionId of [masterVersion, standardVersion]) {
-            await fixtureDb.query(
-                `INSERT INTO definitions.activity_modifier (activity_id, version_id, starts_at, ends_at, modifier_hashes)
-                VALUES ($1, $2, '2018-01-09T17:00:00Z', '2018-01-16T17:00:00Z', $3)`,
-                [activityId, versionId, [solar, strand]]
-            )
-        }
+        await fixtureDb.query(
+            `INSERT INTO definitions.activity_modifier (activity_id, version_id, starts_at, ends_at, modifier_hashes)
+            VALUES ($1, $2, '2018-01-09T17:00:00Z', '2018-01-16T17:00:00Z', $3)`,
+            [activityId, masterVersion, [solar, strand]]
+        )
         await insertRun(ids.master, masterVersion, "2018-01-10T12:00:00Z")
         await insertRun(ids.early, masterVersion, "2018-01-09T16:59:00Z")
         await insertRun(ids.standard, standardVersion, "2018-01-10T12:00:00Z")
@@ -435,7 +433,7 @@ describe("getInstanceExtended modifierHashes", () => {
         expect(data!.modifierHashes).toBeNull()
     })
 
-    test("is null for a difficulty without modifiers", async () => {
+    test("does not apply another difficulty's modifiers", async () => {
         const data = await getInstanceExtended(ids.standard)
         expect(data!.modifierHashes).toBeNull()
     })

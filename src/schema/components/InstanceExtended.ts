@@ -13,7 +13,7 @@ export const zInstanceExtended = zInstance
         metadata: zInstanceMetadata,
         modifierHashes: z.array(zUInt32()).nullable().openapi({
             description:
-                "Hashes of the activity modifiers, such as surges, on a Master raid when the run started. Null for other difficulties, and when none were recorded for that time."
+                "Hashes of the activity modifiers, such as surges, in force on this raid and difficulty when the run started. Null when none were recorded."
         }),
         players: z.array(zInstancePlayerExtended)
     })
