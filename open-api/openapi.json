@@ -1768,6 +1768,93 @@
           }
         ]
       },
+      "RaidSeal": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "activityIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true
+            },
+            "minItems": 1,
+            "description": "RaidHub activities the seal covers; the first one names it"
+          },
+          "recordHash": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Bungie record that says whether a player holds the seal",
+            "format": "uint32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "description": "Path on bungie.net"
+          },
+          "legacy": {
+            "type": "boolean",
+            "description": "The seal can no longer be earned"
+          },
+          "triumphs": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "format": "uint32"
+            }
+          },
+          "otherTriumphs": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "format": "uint32"
+            },
+            "description": "Triumphs of the raid that are not part of the seal"
+          }
+        },
+        "required": [
+          "key",
+          "activityIds",
+          "recordHash",
+          "title",
+          "icon",
+          "legacy",
+          "triumphs",
+          "otherTriumphs"
+        ],
+        "additionalProperties": false
+      },
+      "SealTriumph": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true
+          },
+          "objectives": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Label of each Bungie objective hash"
+          }
+        },
+        "required": ["name", "description", "icon", "objectives"],
+        "additionalProperties": false
+      },
       "WeaponMetric": {
         "type": "object",
         "properties": {
@@ -2665,6 +2752,27 @@
           "checkpointNames",
           "versionCheckpointNames"
         ],
+        "additionalProperties": false
+      },
+      "ManifestSealsResponse": {
+        "type": "object",
+        "properties": {
+          "seals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RaidSeal"
+            },
+            "description": "Newest activity first"
+          },
+          "triumphs": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SealTriumph"
+            },
+            "description": "Every triumph the seals name, by record hash"
+          }
+        },
+        "required": ["seals", "triumphs"],
         "additionalProperties": false
       },
       "StatusResponse": {
@@ -4275,6 +4383,190 @@
                     }
                   },
                   "required": ["minted", "success", "response"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["ApiKeyError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/ApiKeyError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["InsufficientPermissionsError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/InsufficientPermissionsError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["RateLimitError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/RateLimitError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["InternalServerError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/InternalServerError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manifest/seals": {
+      "get": {
+        "description": "Raid and Pantheon seals with the triumphs of each, copied from the Bungie manifest.",
+        "summary": "/manifest/seals",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["en", "es"],
+              "default": "en"
+            },
+            "required": false,
+            "name": "language",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "response": {
+                      "$ref": "#/components/schemas/ManifestSealsResponse"
+                    }
+                  },
+                  "required": ["minted", "success", "response"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minted": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "enum": [false]
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": ["QueryValidationError"]
+                    },
+                    "error": {
+                      "$ref": "#/components/schemas/QueryValidationError"
+                    }
+                  },
+                  "required": ["minted", "success", "code", "error"]
                 }
               }
             }
