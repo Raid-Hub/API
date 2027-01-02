@@ -9,6 +9,7 @@ import { developerRouter } from "./developer"
 import { instanceRoute } from "./instance"
 import { leaderboardRouter } from "./leaderboard"
 import { manifestRoute } from "./manifest"
+import { manifestSealsRoute } from "./manifestSeals"
 import { metricsRouter } from "./metrics"
 import { pgcrRoute } from "./pgcr"
 import { playerRouter } from "./player"
@@ -20,6 +21,10 @@ export const router = new RaidHubRouter({
         {
             path: "/manifest",
             route: manifestRoute
+        },
+        {
+            path: "/manifest/seals",
+            route: manifestSealsRoute
         },
         {
             path: "/status",
