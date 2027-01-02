@@ -1,4 +1,4 @@
-import { zNaturalNumber, zNumericalRecordKey, zUInt32 } from "@/schema/output"
+import { zNaturalNumber, zUInt32 } from "@/schema/output"
 import { registry } from "@/schema/registry"
 import { z } from "zod"
 
@@ -21,21 +21,6 @@ export const zRaidSeal = registry.register(
             otherTriumphs: z
                 .array(zUInt32())
                 .openapi({ description: "Triumphs of the raid that are not part of the seal" })
-        })
-        .strict()
-)
-
-export type SealTriumph = z.input<typeof zSealTriumph>
-export const zSealTriumph = registry.register(
-    "SealTriumph",
-    z
-        .object({
-            name: z.string(),
-            description: z.string(),
-            icon: z.string().nullable(),
-            objectives: z
-                .record(zNumericalRecordKey("uint32"), z.string())
-                .openapi({ description: "Label of each Bungie objective hash" })
         })
         .strict()
 )
